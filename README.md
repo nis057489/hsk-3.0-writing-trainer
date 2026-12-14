@@ -180,7 +180,7 @@ practice, not assessed skill mastery. A committed learner still needs realistic
 listening, speaking and exam-format practice.
 
 Use Node 24 LTS (`.nvmrc`; Node 22.12+ is also supported) and install with `npm ci`.
-Run `npm run check` for unit tests, translation validation and a production build.
+Run `npm run check` for unit tests, vocabulary/translation validation and a production build.
 For browser tests, run `npx playwright install chromium`, then `npm run test:browser`
 after a build. Browser tests use the production app on port 4173. Automated tests
 cover cumulative scope, review priority, persistent daily limits, backlogs,
@@ -235,3 +235,45 @@ Browser regression tests cover two-device partner exchange, invalid links,
 backup merging, themes, mobile layout, offline navigation between workspaces,
 keyboard settings, and multi-pointer handwriting. `npm audit` reported zero
 advisories after this dependency refresh; recheck periodically as advisories change.
+
+## Vocabulary quality
+
+The dictionary importer prioritizes the syllabus pronunciation and ordinary word
+meanings over surname, classical-title and obsolete-variant entries. Separate
+readings are retained for words such as 干 (gān / gàn); syllabus glosses are matched
+by both characters and pronunciation. Explicit aliases handle syllabus tone sandhi
+and neutral-tone conventions. Unknown readings do not silently borrow a gloss.
+
+`src/data/learner-glosses.json` contains focused corrections and learner-friendly
+meanings, including register notes where needed. The original source dictionary
+remains unchanged. Run `npm run vocab:build` after editing the source or corrections;
+`npm run vocab:validate` checks that committed output is reproducible. Existing
+card IDs and study records remain compatible. See [the vocabulary audit](docs/vocabulary-audit.md)
+for examples, sources and remaining limits.
+
+## Modern Chinese collections
+
+Open **Modern Chinese** for 48 optional words across technology, AI, robotics,
+art/design, culture, and slang/social life. Each entry has tone-marked pinyin,
+an English gloss, an original example with pinyin and translation, and a usage
+note. Topic filters and tone-insensitive search also define the practice selection.
+Slang is marked by register, with context for expressions that can sound teasing
+or dismissive. Source links and the usage-review date appear in the workspace.
+
+Short recall sessions prioritize due reviews, introduce at most five new words
+per calendar day across all collections, and contain at most ten words. Mixed
+sessions interleave topics. Reveal the answer, make a personal sentence, and grade
+the first recall; mistakes return in ten minutes. Each collection also has a
+study-partner conversation prompt. The scheduler and retention indicator reuse
+the study workspace's spaced-practice rules, not an exam-readiness score.
+
+These are interest collections, not claimed HSK levels. Some terms overlap the
+syllabus, but modern reviews use separate `modern-*` IDs and `hsk3.modern.v1`
+browser storage. They do not change HSK progress, study backups or partner check-in
+totals. Modern reviews are currently local to this browser and not included in
+backup exports. The collection loads on demand and is cached for offline use.
+
+Edit `src/data/modernVocabulary.ts` to add or refine entries. Keep IDs stable and
+provide meaning, register, usage context, and a complete example. Definitions and
+examples are authored learning aids, with mainland Mandarin usage in mind;
+slang varies by community and should be revisited over time.

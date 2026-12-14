@@ -32,6 +32,13 @@ export function isStudyPlan(value: unknown): value is StudyPlan {
         && dayNumber(p.exam) > dayNumber(p.start) && Number.isInteger(p.minutes) && p.minutes >= 15 && p.minutes <= 240
         && Number.isInteger(p.daysPerWeek) && p.daysPerWeek >= 1 && p.daysPerWeek <= 7 && typeof p.stretch === 'boolean';
 }
+export function isRecall(value: unknown): value is Recall {
+    if (!value || typeof value !== 'object') return false;
+    const r = value as Recall;
+    return Number.isFinite(r.due) && r.due >= 0 && Number.isFinite(r.interval) && r.interval >= 0
+        && Number.isInteger(r.successes) && r.successes >= 0 && validDate(r.lastDay) && validDate(r.firstDay)
+        && dayNumber(r.firstDay) <= dayNumber(r.lastDay) && ['again', 'hard', 'good', 'easy'].includes(r.grade);
+}
 export function loadStudy(raw: string | null, now = new Date()): StudyState {
     const fallback: StudyState = { version: 1, plan: defaultPlan(now), reviews: {}, activities: {} };
     try {
@@ -41,7 +48,7 @@ export function loadStudy(raw: string | null, now = new Date()): StudyState {
         const reviews: Record<string, Recall> = {};
         for (const [id, r] of Object.entries(v.reviews || {}) as [string, Recall][]) {
             if (['__proto__', 'constructor', 'prototype'].includes(id)) continue;
-            if (r && Number.isFinite(r.due) && r.due >= 0 && Number.isFinite(r.interval) && r.interval >= 0 && Number.isInteger(r.successes) && r.successes >= 0 && validDate(r.lastDay) && validDate(r.firstDay) && dayNumber(r.firstDay) <= dayNumber(r.lastDay) && ['again', 'hard', 'good', 'easy'].includes(r.grade)) reviews[id] = r;
+            if (isRecall(r)) reviews[id] = r;
         }
         const activities: Record<string, string[]> = {};
         for (const [day, ids] of Object.entries(v.activities || {})) {

@@ -13,6 +13,7 @@ const Practice = lazy(async () => {
     const [{ default: FreePractice }, cards] = await Promise.all([import('./FreePractice'), loadVocabulary()]);
     return { default: () => <FreePractice cards={cards} /> };
 });
+const Modern = lazy(() => import('./components/ModernChinese'));
 class WorkspaceBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     state = { failed: false };
     static getDerivedStateFromError() { return { failed: true }; }
@@ -21,7 +22,7 @@ class WorkspaceBoundary extends Component<{ children: ReactNode }, { failed: boo
     }
 }
 function Workspace() {
-    const [workspace, setWorkspace] = useState<'study' | 'practice'>('study');
+    const [workspace, setWorkspace] = useState<'study' | 'practice' | 'modern'>('study');
     const { theme, setTheme } = useAppearance();
     const [online, setOnline] = useState(navigator.onLine);
     const [offlineReady, setOfflineReady] = useState(false);
@@ -44,13 +45,14 @@ function Workspace() {
             <div>
                 <button aria-pressed={workspace === 'study'} onClick={() => navigate('study')}>Study plan</button>
                 <button aria-pressed={workspace === 'practice'} onClick={() => navigate('practice')}>Free practice</button>
+                <button aria-pressed={workspace === 'modern'} onClick={() => navigate('modern')}>Modern Chinese</button>
             </div>
             <label className="theme-choice"><span className="sr-only">Appearance</span><select value={theme} onChange={e => setTheme(e.target.value as ThemeChoice)}><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="contrast">High contrast</option></select></label>
         </nav>
         <p className="connection-status" role="status">{!online ? 'You’re offline · saved study is available on this device' : offlineReady ? 'Ready for offline study' : import.meta.env.PROD ? 'Preparing offline study…' : 'Local development preview'}</p>
         <div id="workspace" tabIndex={-1}>
-            <WorkspaceBoundary key={workspace}><Suspense fallback={<section className="study-panel" role="status">Loading your {workspace === 'study' ? 'syllabus and study plan' : 'writing workspace'}…</section>}>
-                {workspace === 'study' ? <Study /> : <Practice />}
+            <WorkspaceBoundary key={workspace}><Suspense fallback={<section className="study-panel" role="status">Loading your {workspace === 'study' ? 'syllabus and study plan' : workspace === 'modern' ? 'modern Chinese collections' : 'writing workspace'}…</section>}>
+                {workspace === 'study' ? <Study /> : workspace === 'modern' ? <Modern /> : <Practice />}
             </Suspense></WorkspaceBoundary>
         </div>
     </div>;

@@ -124,3 +124,61 @@ test('sentence whitespace transitions and multi-pointer handwriting do not crash
     await expect(page.getByRole('img', { name: 'Chinese handwriting pad' })).toHaveCount(1);
     expect(errors).toEqual([]);
 });
+
+test('syllabus search shows learner meanings and distinguishes polyphonic words', async ({ page }) => {
+    await ready(page);
+    const search = page.getByRole('searchbox');
+    const table = page.locator('.study-table tbody');
+    for (const [word, expected] of [['大学', 'university'], ['鸟', 'bird'], ['家', 'home; family'], ['药', 'medicine']]) {
+        await search.fill(word);
+        const row = table.getByRole('row').filter({ has: page.getByText(word, { exact: true }) });
+        await expect(row).toContainText(expected);
+    }
+    await page.getByRole('button', { name: 'Edit study plan' }).click();
+    await page.getByLabel('Target level').selectOption('4');
+    await page.getByRole('button', { name: 'Save plan', exact: true }).click();
+    await search.fill('干');
+    const rows = table.getByRole('row').filter({ has: page.getByText('干', { exact: true }) });
+    await expect(rows).toHaveCount(2);
+    await expect(rows.filter({ hasText: 'gān' })).toContainText('dry');
+    await expect(rows.filter({ hasText: 'gàn' })).toContainText('to do; to work');
+    await search.fill('学生');
+    await expect(table).toContainText('student');
+});
+
+test('modern collections support contextual recall, persistent reviews and HSK isolation', async ({ page, context }) => {
+    await ready(page);
+    const before = await page.evaluate(() => ({ study: localStorage.getItem('hsk3.study.v1'), partners: localStorage.getItem('hsk3.partner.snapshots') }));
+    await page.getByRole('button', { name: 'Modern Chinese', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /Chinese for what/ })).toBeVisible();
+    await page.getByRole('button', { name: 'AI 8 words', exact: true }).click();
+    await expect(page.locator('.modern-word')).toHaveCount(8);
+    await page.getByRole('searchbox').fill('TI SHI CI');
+    await expect(page.locator('.modern-word')).toHaveCount(1);
+    await expect(page.locator('.modern-word')).toContainText('提示词');
+    await page.getByText('Example & usage', { exact: true }).click();
+    await expect(page.locator('.modern-word')).toContainText('请把提示词写得更具体一点');
+    await page.getByRole('button', { name: /Practice this selection/ }).click();
+    const session = page.getByRole('region', { name: 'Modern Chinese session' });
+    await expect(session.getByRole('button', { name: /^Good/ })).toHaveCount(0);
+    await expect(session).not.toContainText('Please make the prompt');
+    await session.getByRole('button', { name: 'Reveal & check' }).click();
+    await expect(session).toContainText('Please make the prompt a little more specific.');
+    await session.getByRole('button', { name: /^Good/ }).click();
+    await expect(session.getByRole('heading', { name: '1 / 1 recalled without help' })).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.modern.v1')!));
+    expect(saved.reviews['modern-prompt'].grade).toBe('good');
+    expect(await page.evaluate(() => ({ study: localStorage.getItem('hsk3.study.v1'), partners: localStorage.getItem('hsk3.partner.snapshots') }))).toEqual(before);
+    await expect(page.getByText('Ready for offline study', { exact: true })).toBeVisible();
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole('button', { name: 'Modern Chinese', exact: true }).click();
+    await expect(page.getByText(/1 \/ 48 introduced/)).toBeVisible();
+    await page.getByRole('searchbox').fill('提示词');
+    await expect(page.getByRole('button', { name: /Practice this selection/ })).toBeDisabled();
+    await expect(page.locator('.modern-word')).toContainText('Learning');
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.getByRole('searchbox').fill('');
+    expect(await page.locator('.app').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(false);
+    await page.screenshot({ path: 'test-results/mobile-modern.png', fullPage: true });
+});

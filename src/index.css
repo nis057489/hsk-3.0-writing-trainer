@@ -854,3 +854,40 @@ button:focus-visible,
 .partner-incoming { margin: 20px 0; padding: 20px; border: 2px solid var(--accent); border-radius: 12px; }
 .partner-comparison { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 10px; }
 @media (max-width: 620px) { .partner-pair { grid-template-columns: 1fr; } .partner-panel > summary { align-items: flex-start; } }
+
+/* Optional interest collections */
+.workspace-nav > div { flex-wrap: wrap; }
+.modern-hero { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 25px 0 15px; }
+.modern-hero h1 { font-size: clamp(36px, 5.5vw, 64px); line-height: 1.08; letter-spacing: -2px; margin: 18px 0; }
+.modern-hero p { color: var(--muted); max-width: 580px; }
+.modern-hero-type { font-size: clamp(60px, 10vw, 126px); font-weight: 800; color: var(--accent); letter-spacing: -12px; white-space: nowrap; transform: rotate(-8deg); padding-right: 16px; }
+.modern-hero-type span { display: inline-block; transform: translateY(24px); color: var(--text); }
+.modern-scope { font-size: 13px; color: var(--muted); max-width: 800px; margin-bottom: 26px; }
+.modern-topics { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin: 28px 0; }
+.modern-topics button { text-align: left; padding: 14px 12px; display: flex; flex-direction: column; gap: 5px; border-radius: 12px; }
+.modern-topics button > span { font-size: 25px; color: var(--accent); }
+.modern-topics button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-strong); box-shadow: inset 0 -3px var(--accent); }
+.modern-topics small { font-size: 11px; }
+.modern-practice { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; border-top: 3px solid var(--accent); }
+.modern-practice h2 { margin: 8px 0; }
+.modern-practice p { margin: 8px 0; }
+.modern-search { margin: 30px 0 18px; align-items: flex-end; }
+.modern-search label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; width: min(440px, 100%); }
+.modern-search > span { color: var(--muted); font-size: 13px; }
+.modern-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
+.modern-word { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 22px; overflow-wrap: anywhere; }
+.modern-word h2 { font-size: 30px; margin: 20px 0 3px; line-height: 1.4; }
+.modern-word p { font-size: 14px; }
+.modern-word .modern-word-pinyin { color: var(--muted); margin-top: 0; }
+.modern-word .study-eyebrow { font-size: 9px; letter-spacing: 1px; }
+.modern-register { padding: 3px 7px; background: var(--surface-strong); border-radius: 6px; font-size: 10px; }
+.modern-word summary { font-size: 13px; }
+.modern-word-status { display: block; margin-top: 18px; }
+.modern-context .modern-example { font-size: 20px; color: var(--text); line-height: 1.6; }
+.modern-context p { margin: 12px 0; }
+.modern-usage { border-left: 2px solid var(--accent); padding-left: 12px; }
+.modern-session h1 { font-size: clamp(24px, 4vw, 34px); }
+.modern-prompt { font-size: clamp(32px, 7vw, 66px); overflow-wrap: anywhere; }
+.modern-challenge { background: var(--surface-strong); }
+@media (max-width: 900px) { .modern-topics { grid-template-columns: repeat(4, minmax(0, 1fr)); } .modern-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .modern-hero-type { display: none; } .modern-grid { grid-template-columns: 1fr; } .modern-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .modern-hero h1 { letter-spacing: -1px; } .workspace-nav button { padding: 9px 10px; font-size: 12px; } }

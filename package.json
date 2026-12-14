@@ -7,12 +7,14 @@
         "dev": "vite --host 0.0.0.0 --port 5173",
         "build": "tsc -b && vite build",
         "preview": "vite preview --host 0.0.0.0 --port 5173",
+        "vocab:build": "node src/data/convert.cjs",
+        "vocab:validate": "node src/data/convert.cjs --check",
         "freq:build": "node scripts/frequency.mjs",
         "meanings:init": "node scripts/meanings.mjs init",
         "meanings:validate": "node scripts/meanings.mjs validate",
         "test": "node --experimental-strip-types --test tests/*.test.mjs",
         "syllabus:build": "python3 scripts/syllabus.py",
-        "check": "npm test && npm run meanings:validate && npm run build",
+        "check": "npm test && npm run vocab:validate && npm run meanings:validate && npm run build",
         "test:browser": "playwright test"
     },
     "dependencies": {

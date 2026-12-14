@@ -1,6 +1,7 @@
 import syllabusUrl from '../data/syllabus.json?url';
 import type syllabusSource from '../data/syllabus.json';
 import type { Card } from './types';
+import { definitionForReading } from './reading.mjs';
 import { loadVocabulary } from './vocabulary';
 import { normalizeSearch } from './study';
 import type { StudyItem } from './study';
@@ -22,7 +23,7 @@ for (const word of officialWords) {
 }
 const extraGlosses: Record<string, string> = { '没事': 'it is all right; nothing is wrong', '哪个': 'which one', '那个': 'that one', '你好': 'hello', '一下': 'once; a little while', '这个': 'this one', '冰激凌': 'ice cream', '电子书': 'e-book', '红绿灯': 'traffic lights', '检票': 'to check tickets' };
 const studyItems: StudyItem[] = [
-    ...syllabus.vocabulary.map(v => ({ ...v, kind: 'vocabulary' as const, meaning: extraGlosses[cleanHanzi(v.hanzi)] || dictionary.get(cleanHanzi(v.hanzi))?.meaning || '' })),
+    ...syllabus.vocabulary.map(v => ({ ...v, kind: 'vocabulary' as const, meaning: extraGlosses[cleanHanzi(v.hanzi)] || definitionForReading(dictionary.get(cleanHanzi(v.hanzi)), v.pinyin)?.meaning || '' })),
     ...syllabus.characters.map(c => {
         const exact = dictionary.get(c.hanzi) || officialDictionary.get(c.hanzi);
         const context = exact ? undefined : characterContexts.get(c.hanzi);

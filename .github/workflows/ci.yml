@@ -15,6 +15,7 @@ jobs:
                   node-version: 24
                   cache: npm
             - run: npm ci
+            - run: npm run vocab:validate
             - run: npm run meanings:validate
             - run: npm test
             - run: npm run build

@@ -1,9 +1,12 @@
+export type Reading = { pinyin: string; meaning: string; traditional?: string };
+
 export type Card = {
   id: string;
   hanzi: string;
   traditional?: string;
   pinyin: string;
   meaning: string;
+  readings?: Reading[];
   // Frequency rank (lower is more common). Optional because radicals and some entries may not have it.
   frequency?: number;
   level?: string[];
