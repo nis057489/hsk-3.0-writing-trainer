@@ -833,3 +833,24 @@ button:focus-visible,
     .theme-choice { margin-left: auto; }
     .connection-status { margin-top: -18px; text-align: left; }
 }
+.partner-panel > summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; cursor: pointer; }
+.partner-panel > summary::before { content: '+'; color: var(--accent); font-size: 24px; }
+.partner-panel[open] > summary::before { content: '−'; }
+.partner-panel > summary > span { margin-right: auto; font-weight: 700; }
+.partner-panel > summary > small { font-weight: 400; text-align: right; }
+.partner-create { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 6px; }
+.partner-create label { display: block; font-size: 13px; }
+.partner-create label input { display: block; max-width: 330px; margin: 6px 0; }
+.partner-create textarea { font-size: 12px; overflow-wrap: anywhere; min-height: 105px; margin-top: 8px; }
+.partner-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.partner-card { padding: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.partner-card h3 { margin: 6px 0; overflow-wrap: anywhere; }
+.partner-card p { font-size: 13px; }
+.partner-retention { display: block; color: var(--accent); font-size: 24px; }
+.partner-card progress { display: block; width: 100%; height: 8px; margin: 12px 0; accent-color: var(--accent); }
+.partner-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+.partner-skills dt { text-transform: capitalize; color: var(--muted); }
+.partner-skills dd { margin: 0; font-weight: 600; }
+.partner-incoming { margin: 20px 0; padding: 20px; border: 2px solid var(--accent); border-radius: 12px; }
+.partner-comparison { margin-top: 26px; border-top: 1px solid var(--border); padding-top: 10px; }
+@media (max-width: 620px) { .partner-pair { grid-template-columns: 1fr; } .partner-panel > summary { align-items: flex-start; } }

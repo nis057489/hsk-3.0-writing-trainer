@@ -13,6 +13,7 @@
     "noUnusedParameters": true, /* Report errors on unused parameters. */
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",

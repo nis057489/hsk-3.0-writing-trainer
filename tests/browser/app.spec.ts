@@ -1,0 +1,126 @@
+import { test, expect } from '@playwright/test';
+
+async function ready(page: import('@playwright/test').Page) {
+    await page.goto('./');
+    await expect(page.getByRole('heading', { name: 'Small steps. Lasting Chinese.' })).toBeVisible();
+}
+async function gradeOne(page: import('@playwright/test').Page) {
+    await page.getByRole('button', { name: /Start focused practice/ }).click();
+    await expect(page.getByRole('button', { name: /^Good/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Reveal & check' }).click();
+    await page.getByRole('button', { name: /^Good/ }).click();
+    await page.getByRole('button', { name: 'Back to plan' }).click();
+}
+
+test('study, theme, tone-insensitive search and backup restoration persist', async ({ page }) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await ready(page);
+    await page.getByLabel('Appearance').selectOption('dark');
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
+    await gradeOne(page);
+    await page.getByRole('searchbox').fill('NI HAO');
+    await expect(page.locator('.study-table tbody')).toContainText('你好');
+    await page.getByRole('searchbox').fill('');
+    const exported = await page.evaluate(() => localStorage.getItem('hsk3.study.v1'));
+    expect(exported).toBeTruthy();
+    const backup = JSON.parse(exported!);
+    backup.plan.level = 4;
+    backup.reviews['syllabus-2'] = { due: Date.now() + 86400000, interval: 1, successes: 1, grade: 'good', firstDay: backup.plan.start, lastDay: backup.plan.start };
+    await page.getByText('Restore or merge a study backup', { exact: true }).click();
+    await page.getByLabel('Study backup file').setInputFiles({ name: 'study.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+    await expect(page.getByText(/Ready to merge 2 reviewed items/)).toBeVisible();
+    await page.getByRole('button', { name: 'Merge progress', exact: true }).click();
+    const restored = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.study.v1')!));
+    expect(Object.keys(restored.reviews)).toHaveLength(2); expect(restored.plan.level).toBe(3);
+    await page.reload();
+    await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
+    expect(errors).toEqual([]);
+});
+
+test('partner links work between isolated browsers without changing personal progress', async ({ page, browser }) => {
+    await ready(page); await gradeOne(page);
+    await page.locator('.partner-panel > summary').click();
+    await page.getByLabel('Nickname (optional)').fill('小明 🌱');
+    await page.getByRole('button', { name: 'Create my check-in' }).click();
+    const link = await page.getByLabel('Your check-in link').inputValue();
+    expect(link).toContain('#checkin=');
+    const other = await browser.newContext(); const partner = await other.newPage();
+    const requests: string[] = []; partner.on('request', req => requests.push(req.url()));
+    await partner.goto(link);
+    await expect(partner.getByRole('heading', { name: 'A check-in from 小明 🌱' })).toBeVisible();
+    await expect(partner.locator('.partner-incoming')).toContainText('1 / 1,905 introduced');
+    const before = await partner.evaluate(() => localStorage.getItem('hsk3.study.v1'));
+    await partner.getByRole('button', { name: 'Save partner check-in' }).click();
+    expect(await partner.evaluate(() => localStorage.getItem('hsk3.study.v1'))).toBe(before);
+    await expect(partner.getByRole('heading', { name: 'You & 小明 🌱' })).toBeVisible();
+    expect(requests.every(url => !url.includes('checkin='))).toBeTruthy();
+    await partner.reload();
+    await partner.locator('.partner-panel > summary').click();
+    await expect(partner.getByRole('heading', { name: 'You & 小明 🌱' })).toBeVisible();
+    // A fresh link from the same local profile updates the existing partner.
+    await gradeOne(page);
+    await page.locator('.partner-panel > summary').click();
+    await page.getByRole('button', { name: 'Create my check-in' }).click();
+    const updated = await page.getByLabel('Your check-in link').inputValue();
+    await partner.goto(updated);
+    await partner.getByRole('button', { name: 'Save partner check-in' }).click();
+    const saved = await partner.evaluate(() => JSON.parse(localStorage.getItem('hsk3.partner.snapshots')!));
+    expect(saved).toHaveLength(1); expect(saved[0].introduced).toBe(2);
+    await partner.goto(link);
+    await expect(partner.getByRole('button', { name: 'Save partner check-in' })).toBeDisabled();
+    await other.close();
+});
+
+test('invalid partner links fail safely; mobile sharing and layout remain usable', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./#checkin=not-valid');
+    await expect(page.getByRole('alert')).toContainText('could not be read');
+    await page.getByRole('button', { name: 'Dismiss invalid link' }).click();
+    await page.getByRole('button', { name: 'Create my check-in' }).click();
+    await expect(page.getByLabel('Your check-in link')).toBeVisible();
+    expect(await page.locator('.app').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(false);
+    await page.screenshot({ path: 'test-results/mobile-partner.png', fullPage: true });
+});
+
+test('offline installs include both lazy workspaces and preserve unrelated caches', async ({ page, context }) => {
+    await page.goto('./');
+    await page.evaluate(async () => { await caches.open('another-app-cache'); });
+    await expect(page.getByText('Ready for offline study', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => caches.has('another-app-cache'))).toBe(true);
+    await context.setOffline(true); await page.reload();
+    await expect(page.getByRole('heading', { name: 'Small steps. Lasting Chinese.' })).toBeVisible();
+    await gradeOne(page);
+    await page.getByRole('button', { name: 'Free practice', exact: true }).click();
+    await expect(page.locator('.practice-container')).toBeVisible();
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Close settings' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+});
+
+test('sentence whitespace transitions and multi-pointer handwriting do not crash or corrupt strokes', async ({ page }) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await ready(page);
+    await page.getByRole('button', { name: 'Free practice', exact: true }).click();
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.getByRole('button', { name: 'Sentence', exact: true }).click();
+    const field = page.locator('.free-practice input').first();
+    await field.fill(' '); await field.fill('你好');
+    const canvas = page.getByRole('img', { name: 'Chinese handwriting pad' }).first();
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.move(box.x + 12, box.y + 12); await page.mouse.down();
+    await canvas.dispatchEvent('pointerdown', { pointerId: 99, pointerType: 'touch', clientX: box.x + 60, clientY: box.y + 60 });
+    await canvas.dispatchEvent('pointermove', { pointerId: 99, pointerType: 'touch', clientX: box.x + 70, clientY: box.y + 70 });
+    await page.mouse.move(box.x + 35, box.y + 35); await page.mouse.up();
+    await expect(page.getByRole('button', { name: 'Undo', exact: true }).first()).toBeEnabled();
+    const strayInk = await canvas.evaluate((element, point) => {
+        const c = element as HTMLCanvasElement, scale = c.width / c.getBoundingClientRect().width;
+        return c.getContext('2d')!.getImageData(point * scale, point * scale, 1, 1).data[3];
+    }, 70);
+    expect(strayInk).toBe(0);
+    await field.fill(' '); await field.fill('中');
+    await expect(page.getByRole('img', { name: 'Chinese handwriting pad' })).toHaveCount(1);
+    expect(errors).toEqual([]);
+});

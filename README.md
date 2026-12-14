@@ -132,8 +132,9 @@ The plan includes:
 The new study UI is English, with the original Chinese syllabus text. Existing
 free-practice UI translations remain available. Study progress uses the separate
 `hsk3.study.v1` localStorage key; old vocabulary grades are not silently treated as
-mastery of the new syllabus. The JSON export is for external archival; there is
-currently no in-app import. Browser storage is device-local.
+mastery of the new syllabus. Exports can be restored or merged from the study footer. The preview shows how
+many items will be merged; newer reviews win, practice logs are combined, and
+your current goal is kept unless you explicitly restore the backup settings. Browser storage is device-local.
 
 ### Syllabus provenance
 
@@ -166,7 +167,7 @@ diagonal watermarks using bounding boxes and asserts continuous vocabulary and
 character numbering plus exact per-level vocabulary counts. The generated JSON
 is committed data; regular app builds do not need Python or Poppler. When present locally, the PDF is bundled by Vite for original-page links;
 when omitted from a checkout, the app still builds and shows printed page references
-alongside the extracted content. Offline PDF viewing requires opening it online once. Core study data is included in the cached app bundle.
+alongside the extracted content. Offline PDF viewing requires opening it online once. Core study data is fetched as separate JSON assets and cached for offline use.
 
 ### Learning methods and validation
 
@@ -178,7 +179,59 @@ retention indicators are not exam readiness scores or guarantees. Checkboxes log
 practice, not assessed skill mastery. A committed learner still needs realistic
 listening, speaking and exam-format practice.
 
-Run `npm test`, `npm run meanings:validate`, and `npm run build`. Automated tests
+Use Node 24 LTS (`.nvmrc`; Node 22.12+ is also supported) and install with `npm ci`.
+Run `npm run check` for unit tests, translation validation and a production build.
+For browser tests, run `npx playwright install chromium`, then `npm run test:browser`
+after a build. Browser tests use the production app on port 4173. Automated tests
 cover cumulative scope, review priority, persistent daily limits, backlogs,
 retention across days, stretch boundaries, date handling, storage recovery, source
 counts and grammar boundaries. CI runs these alongside the existing build checks.
+
+
+## Study partner check-ins — no accounts or server
+
+Open **Study together** in the study dashboard, optionally enter a nickname, and
+choose **Create my check-in**. Review the snapshot, then copy its link or use the
+device share sheet. Send it through your usual chat app. Your partner can open it
+on GitHub Pages and choose **Save partner check-in** to compare your progress
+with theirs and get a suggested joint exercise. Ask them to send a link back.
+
+The link contains a small, versioned, UTF-8/base64url JSON payload in
+`#checkin=…`. URL fragments are not sent in HTTP requests, so this works on a
+static GitHub Pages deployment with no login, backend or database. The app does
+not upload the snapshot. This is encoding, not encryption: anyone with the link
+can read the nickname, target level, goal date, item counts and seven-day activity
+summary. Individual answers, vocabulary records and full review histories are
+excluded. All figures are self-reported learning indicators, not verified scores.
+
+Check-ins are **snapshots, not live sync**. Create and exchange a new one each
+week. A newer check-in from the same browser profile replaces that partner's
+saved snapshot; older links cannot overwrite newer ones. Up to six partners are
+kept locally. Links over a week old are marked as stale. Changing devices or
+clearing storage creates a new local sharing identity; remove the old entry if
+needed. Study backups contain your own progress, not saved partners or sharing
+identity. Review-only days from older versions may be undercounted because those
+versions did not keep a daily recall log.
+
+## App maintenance and performance
+
+- React 19, Vite 8 and TypeScript 7, with current i18next packages and a locked
+  dependency tree. CI and Docker use Node 24 and reproducible `npm ci` installs.
+- The initial JavaScript entry is approximately 288 kB uncompressed (previously
+  3.9 MB). Workspaces load on demand; the full syllabus and dictionary still need
+  to download as JSON assets. CSS is separate and font paths honor the Pages base.
+- Study search ignores pinyin tones, case and spacing. Study queues stop building
+  once they have enough items; overview counts use a single pass through the data.
+- The production build generates a revisioned offline asset list, including lazy
+  workspace chunks and JSON. The UI reports offline readiness only after the
+  service worker controls the page. Installation fails safely if a required
+  asset cannot be cached, and another app's caches on the same origin are untouched.
+- Appearance is available in both workspaces. Browser zoom and text selection work
+  outside drawing pads. The settings dialog supports Escape, trapped focus and
+  returning focus to its opener. Pen input ignores unrelated pointers and includes
+  the final stroke segment; whitespace-only sentence practice is supported.
+
+Browser regression tests cover two-device partner exchange, invalid links,
+backup merging, themes, mobile layout, offline navigation between workspaces,
+keyboard settings, and multi-pointer handwriting. `npm audit` reported zero
+advisories after this dependency refresh; recheck periodically as advisories change.

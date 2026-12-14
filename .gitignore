@@ -141,3 +141,7 @@ vite.config.ts.timestamp-*
 .vite/
 .DS_Store
 H_DG_1110.pdf
+
+# Browser test artifacts
+/test-results/
+/playwright-report/

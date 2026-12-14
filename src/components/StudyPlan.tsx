@@ -3,6 +3,7 @@ import { buildSession, dateKey, dayNumber, defaultPlan, isRetained, levelLabel, 
 import type { StudyItem, StudyLevel, StudyPlan as Plan } from '../lib/study';
 import type { StudyData } from '../lib/studyData';
 import { lessons } from '../data/studyLessons';
+import { PartnerExchange } from './PartnerExchange';
 import { StudyBackup } from './StudyBackup';
 import { StudySession } from './StudySession';
 import type { ReactNode } from 'react';
@@ -83,7 +84,11 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
     }
     if (session) return <main className="study" lang="en"><StudySession items={session} onClose={() => { setSession(null); setNow(Date.now()); }} onGrade={(id, grade) => {
         const time = Date.now();
-        setState(s => ({ ...s, reviews: { ...s.reviews, [id]: scheduleRecall(s.reviews[id], grade, time) } }));
+        setState(s => {
+            const day = dateKey(new Date(time));
+            const activity = s.activities[day] || [];
+            return { ...s, reviews: { ...s.reviews, [id]: scheduleRecall(s.reviews[id], grade, time) }, activities: { ...s.activities, [day]: activity.includes('recall') ? activity : [...activity, 'recall'] } };
+        });
         setNow(time);
     }} />{storageError && <p role="alert">Your browser could not save progress. Keep this page open and export a backup from the plan.</p>}</main>;
 
@@ -92,6 +97,7 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
             <div><span className="study-eyebrow">YOUR HSK 3.0 STUDY PATH</span><h1>Small steps. Lasting Chinese.</h1><p>Prepare for <strong>{levelLabel(state.plan.level)}</strong>, including every level below it.</p></div>
             <div className="study-countdown"><strong>{Math.max(0, stats.daysLeft)}</strong><span>{stats.daysLeft < 0 ? 'days left · update your exam date' : 'days until your goal'}</span><small>{formatDate(state.plan.exam)}</small></div>
         </header>
+        <PartnerExchange state={state} items={studyItems} />
         {storageError && <p className="study-notice" role="alert">Progress could not be saved in this browser. Export a backup before closing this page.</p>}
         <div className="study-row study-plan-bar"><span>{state.plan.minutes} min / study day · {state.plan.daysPerWeek} days / week · Week {week}</span><button onClick={() => { setDraft(state.plan); setEditing(!editing); }} aria-expanded={editing}>{editing ? 'Close settings' : 'Edit study plan'}</button></div>
         {editing && <form className="study-panel study-settings" onSubmit={e => {
