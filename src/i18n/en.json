@@ -199,7 +199,11 @@
         "header": "Trace each character",
         "chars": "chars",
         "empty": "No characters to trace yet.",
-        "charLabel": "Char {{index}}"
+        "charLabel": "Char {{index}}",
+        "settings": "Practice settings",
+        "allLevels": "All levels",
+        "moreFilters_one": "+{{count}} filter",
+        "moreFilters_other": "+{{count}} filters"
     },
     "flashcard": {
         "reveal": "Reveal pinyin/meaning",
@@ -234,5 +238,12 @@
         "jade": "Jade",
         "hanBlue": "Han Blue",
         "custom": "Custom Color"
+    },
+    "settings": {
+        "title": "Settings",
+        "appearance": "Appearance",
+        "handwriting": "Handwriting",
+        "handwritingNote": "Applies to every writing pad in the app.",
+        "languageNote": "Changes Free practice and these settings. Study plan and Modern Chinese are in English for now."
     }
 }

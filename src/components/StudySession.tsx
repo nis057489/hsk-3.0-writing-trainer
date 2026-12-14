@@ -5,6 +5,7 @@ import type { StudyItem } from '../lib/study';
 import { levelLabel } from '../lib/study';
 import { cleanHanzi } from '../lib/studyData';
 import { PracticeArea } from './PracticeArea';
+import { padProps, usePreferences } from '../lib/preferences';
 
 type Check = { eyebrow: string; guidance: string; summary: ReactNode };
 /** `check` turns the session into a level check: stricter grading guidance and a result summary. */
@@ -15,6 +16,7 @@ export function StudySession({ items, onGrade, onClose, check }: { items: StudyI
     const [errors, setErrors] = useState<StudyItem[]>([]);
     const [answer, setAnswer] = useState('');
     const item = queue[0];
+    const handwriting = usePreferences();
     function grade(value: Grade) {
         if (!item || !revealed) return;
         onGrade(item.id, value);
@@ -33,7 +35,8 @@ export function StudySession({ items, onGrade, onClose, check }: { items: StudyI
                 {item.context && <p>Write the missing character in <strong lang="zh">{item.context.split(item.hanzi).join('□')}</strong>. The pronunciation and meaning below are for this whole word.</p>}
                 <p className="study-pinyin">{item.pinyin || 'Pronunciation unavailable'}</p>
                 <p>{item.meaning || 'Use the answer to learn this character first; then choose Again to schedule a memory check.'}</p>
-                <PracticeArea key={item.id} text="？" tracingMode={false} padSizeChoice="large" />
+                {/* Writing from memory keeps the large pad; the rest follows the user's handwriting settings. */}
+                <PracticeArea key={item.id} text="？" tracingMode={false} {...padProps(handwriting)} padSizeChoice="large" />
             </> : <div className="study-hanzi" lang="zh">{cleanHanzi(item.hanzi)}</div>}
             <label className="study-answer">Your recall / notes (optional)
                 <textarea value={answer} onChange={e => setAnswer(e.target.value)} placeholder={item.kind === 'write' ? 'Or write on paper; compare after revealing.' : 'Say your answer aloud or type it here before checking.'} />

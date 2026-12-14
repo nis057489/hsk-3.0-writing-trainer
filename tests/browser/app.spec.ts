@@ -15,7 +15,9 @@ async function gradeOne(page: import('@playwright/test').Page) {
 test('study, theme, tone-insensitive search and backup restoration persist', async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     await ready(page);
-    await page.getByLabel('Appearance').selectOption('dark');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByLabel('Theme').selectOption('dark');
+    await page.keyboard.press('Escape');
     await expect(page.locator('body')).toHaveAttribute('data-theme', 'dark');
     await gradeOne(page);
     await page.getByRole('searchbox').fill('NI HAO');
@@ -92,19 +94,18 @@ test('offline installs include both lazy workspaces and preserve unrelated cache
     await gradeOne(page);
     await page.getByRole('button', { name: 'Free practice', exact: true }).click();
     await expect(page.locator('.practice-container')).toBeVisible();
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    await page.getByRole('button', { name: /Practice settings/ }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Close settings' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
-    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: /Practice settings/ })).toBeFocused();
 });
 
 test('sentence whitespace transitions and multi-pointer handwriting do not crash or corrupt strokes', async ({ page }) => {
     const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
     await ready(page);
     await page.getByRole('button', { name: 'Free practice', exact: true }).click();
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
     await page.getByRole('button', { name: 'Sentence', exact: true }).click();
     const field = page.locator('.free-practice input').first();
     await field.fill(' '); await field.fill('你好');
@@ -216,4 +217,37 @@ test('a failed level check skips nothing', async ({ page }) => {
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.study.v1')!));
     expect(Object.keys(saved.reviews)).toHaveLength(24);
     expect(Object.values(saved.reviews).some(r => (r as { placed?: boolean }).placed)).toBe(false);
+});
+
+test('app settings open from every workspace, keep older saved preferences and reach study pads', async ({ page }) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto('./');
+    // A save from before the split, holding both global and Free practice fields.
+    await page.evaluate(() => localStorage.setItem('prefs.state', JSON.stringify({ selectedLevels: ['new-2'], mode: 'flashcard', brushType: 'fountain', gridStyle: 'cross', leftHanded: true })));
+    await page.reload();
+    for (const workspace of ['Study plan', 'Free practice', 'Modern Chinese']) {
+        await page.getByRole('button', { name: workspace, exact: true }).click();
+        await page.getByRole('button', { name: 'Settings', exact: true }).click();
+        await expect(page.getByRole('dialog')).toContainText('Handwriting');
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).not.toBeVisible();
+    }
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByLabel('Brush Style')).toHaveValue('fountain');
+    await expect(page.getByLabel('Practice grid style')).toHaveValue('field');
+    await expect(page.getByLabel('Swap writing area')).toBeChecked();
+    await page.getByLabel('Practice grid style').selectOption('none');
+    await page.getByRole('button', { name: 'Stroke Order Guide' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Top to Bottom');
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('button', { name: 'Free practice', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Practice settings.*HSK 2/ })).toBeVisible();
+    await page.getByRole('button', { name: /Practice settings/ }).click();
+    await expect(page.getByRole('dialog')).not.toContainText('Brush Style');
+    await page.getByRole('button', { name: 'HSK 3', exact: true }).click();
+    await page.keyboard.press('Escape');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('prefs.state')!));
+    expect(saved).toMatchObject({ selectedLevels: ['new-2', 'new-3'], brushType: 'fountain', gridStyle: 'none', leftHanded: true });
+    expect(errors).toEqual([]);
 });

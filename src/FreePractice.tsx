@@ -1,21 +1,17 @@
 import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { useAppearance } from "./lib/appearance";
-import { writeStorage } from "./lib/storage";
+import { normalizeFontChoice, padProps, readPrefs, usePreferences, writePrefs } from "./lib/preferences";
+import type { FontChoice } from "./lib/preferences";
 import { Flashcard } from "./components/Flashcard";
 import { Toolbar } from "./components/Toolbar";
 import { Drawer } from "./components/Drawer";
 import { PracticeArea } from "./components/PracticeArea";
-import { DrawerMenu } from "./components/drawer/DrawerMenu";
-import { DrawerHelp } from "./components/drawer/DrawerHelp";
-import { DrawerTips } from "./components/drawer/DrawerTips";
+import { PracticeSettings } from "./components/drawer/PracticeSettings";
 import { DrawerPosHelp } from "./components/drawer/DrawerPosHelp";
-import { DrawerLicenses } from "./components/drawer/DrawerLicenses";
 
 import frequencyTop from "./data/frequencyTop.json";
 import { Card, CardState, Grade } from "./lib/types";
 import { ensureState, loadProgress, nextState, saveProgress } from "./lib/scheduler";
-import { ensureI18nLanguageLoaded } from "./i18n";
 
 // Map detailed POS codes to simple categories (module-level to avoid recreating each render)
 const POS_MAPPING: Record<string, string[]> = {
@@ -59,60 +55,44 @@ const DETAILED_TO_SIMPLE_POS: Record<string, string> = (() => {
 
 
 
-type PadSizeChoice = "xs" | "small" | "medium" | "large";
-
 type CommonWordsChoice = "all" | "top1000" | "top3000" | "top5000" | "bottom1000" | "bottom3000" | "bottom5000";
 
-type TraceFontChoice = "handwritten" | "kai" | "yshi" | "system";
-type PromptFontChoice = "handwritten" | "kai" | "yshi" | "system";
-type GridStyleChoice = "rice" | "field" | "none";
-type BrushType = "pencil" | "fountain" | "brush";
-
+/** Free practice's own options; handwriting and language are app-wide (lib/preferences). */
 type Prefs = {
     selectedLevels: string[];
     selectedPos: string[];
     commonWords: CommonWordsChoice;
     characterMode: 'simplified' | 'traditional';
-    leftHanded: boolean;
     tracingMode: boolean;
     mode: 'flashcard' | 'sentence';
     randomizeNext: boolean;
     orderByFrequency: boolean;
     reviewGrades: Grade[];
     includeNewCards: boolean;
-    language: string;
-    showHoverIndicator: boolean;
-    padSizeChoice: PadSizeChoice;
     showDetailsDefault: boolean;
-    traceFont: TraceFontChoice;
-    promptFont: PromptFontChoice;
+    promptFont: FontChoice;
     advancedPosFilter: boolean;
-    gridStyle: GridStyleChoice;
-    gridVerticalShift: boolean;
-    brushType: BrushType;
-    strokeColor: string;
     subsetDrillingEnabled: boolean;
     subsetDrillingCount: number;
 };
 
-function readPrefs<T>(key: string, fallback: T): T {
-    try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        const defaults = fallback as Record<string, unknown>;
-        const clean = { ...defaults };
-        if (parsed && typeof parsed === 'object') for (const [name, value] of Object.entries(defaults)) {
-            const stored = parsed[name];
-            if (Array.isArray(value)) {
-                if (Array.isArray(stored) && stored.every(v => typeof v === 'string')) clean[name] = stored;
-            } else if (typeof stored === typeof value && (typeof stored !== 'number' || Number.isFinite(stored))) clean[name] = stored;
-        }
-        return clean as T;
-    } catch {
-        return fallback;
-    }
-}
+const PREF_DEFAULTS: Prefs = {
+    selectedLevels: ["new-1"],
+    selectedPos: [],
+    commonWords: "all",
+    characterMode: 'simplified',
+    tracingMode: false,
+    mode: 'flashcard',
+    randomizeNext: false,
+    orderByFrequency: false,
+    reviewGrades: [],
+    includeNewCards: false,
+    showDetailsDefault: false,
+    promptFont: "system",
+    advancedPosFilter: false,
+    subsetDrillingEnabled: false,
+    subsetDrillingCount: 20
+};
 
 function pickDue(cards: Card[], progressMap: Record<string, any>) {
     const now = Date.now();
@@ -147,8 +127,8 @@ function shuffleInPlace<T>(arr: T[]) {
 
 
 export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
-    const { t, i18n } = useTranslation();
-    const { theme, setTheme } = useAppearance();
+    const { t } = useTranslation();
+    const handwriting = usePreferences();
 
     // Optional, data-driven performance logging. Enable via ?perf=1.
     // This is intentionally off by default to avoid adding background work.
@@ -198,56 +178,10 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
         };
     }, []);
 
-    const prefDefaults = useMemo<Prefs>(() => ({
-        selectedLevels: ["new-1"],
-        selectedPos: [],
-        commonWords: "all",
-        characterMode: 'simplified',
-        leftHanded: false,
-        tracingMode: false,
-        mode: 'flashcard',
-        randomizeNext: false,
-        orderByFrequency: false,
-        reviewGrades: [],
-        includeNewCards: false,
-        language: i18n.resolvedLanguage || "en",
-        showHoverIndicator: false,
-        padSizeChoice: "small",
-        showDetailsDefault: false,
-        traceFont: "system",
-        promptFont: "system",
-        advancedPosFilter: false,
-        gridStyle: "rice",
-        gridVerticalShift: false,
-        brushType: "pencil",
-        strokeColor: "#111",
-        subsetDrillingEnabled: false,
-        subsetDrillingCount: 20
-    }), [i18n.resolvedLanguage]);
-
-    // Migrate old/invalid font choices (e.g. removed "cursive") to a supported value.
-    function normalizeFontChoice(v: any): TraceFontChoice {
-        switch (v) {
-            case "handwritten":
-            case "kai":
-            case "yshi":
-            case "system":
-                return v;
-            case "cursive":
-                return "handwritten";
-            default:
-                return "system";
-        }
-    }
-
     // Read prefs once (localStorage is synchronous and expensive if done every render).
     const [storedPrefs] = useState<Prefs>(() => {
-        const raw = readPrefs<Prefs>("prefs.state", prefDefaults);
-        return {
-            ...raw,
-            traceFont: normalizeFontChoice((raw as any).traceFont),
-            promptFont: normalizeFontChoice((raw as any).promptFont)
-        };
+        const raw = readPrefs<Prefs>(PREF_DEFAULTS);
+        return { ...raw, promptFont: normalizeFontChoice(raw.promptFont) };
     });
 
     // Keep progress in a ref to avoid forcing global re-renders on each grade.
@@ -307,9 +241,7 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
     const [advancedPosFilter, setAdvancedPosFilter] = useState<boolean>(storedPrefs.advancedPosFilter ?? false);
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const [characterMode, setCharacterMode] = useState<'simplified' | 'traditional'>(storedPrefs.characterMode || 'simplified');
-    const [leftHanded, setLeftHanded] = useState(storedPrefs.leftHanded ?? true);
-    const [drawerView, setDrawerView] = useState<'menu' | 'help' | 'tips' | 'pos-help' | 'licenses'>('menu');
-    const [language, setLanguage] = useState<string>(storedPrefs.language || i18n.resolvedLanguage || "en");
+    const [drawerView, setDrawerView] = useState<'menu' | 'pos-help'>('menu');
 
     // Flashcard filtering by last review result (Anki-like grades)
     const [reviewGrades, setReviewGrades] = useState<Grade[]>(storedPrefs.reviewGrades || []);
@@ -485,26 +417,13 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
     const [queue, setQueue] = useState<Card[]>([]);
     const [idx, setIdx] = useState(0);
     const [tracingMode, setTracingMode] = useState(storedPrefs.tracingMode ?? false);
-    const [showHoverIndicator, setShowHoverIndicator] = useState(storedPrefs.showHoverIndicator ?? false);
     const [mode, setMode] = useState<'flashcard' | 'sentence'>(storedPrefs.mode || 'flashcard');
     const [randomizeNext, setRandomizeNext] = useState<boolean>(storedPrefs.randomizeNext ?? false);
     const [sentenceText, setSentenceText] = useState("");
-    const [padSizeChoice, setPadSizeChoice] = useState<PadSizeChoice>(storedPrefs.padSizeChoice || "small");
     const [showDetailsDefault, setShowDetailsDefault] = useState<boolean>(storedPrefs.showDetailsDefault ?? false);
-    const [traceFont, setTraceFont] = useState<TraceFontChoice>(storedPrefs.traceFont || "handwritten");
-    const [promptFont, setPromptFont] = useState<PromptFontChoice>(storedPrefs.promptFont || "handwritten");
+    const [promptFont, setPromptFont] = useState<FontChoice>(storedPrefs.promptFont);
     const [subsetDrillingEnabled, setSubsetDrillingEnabled] = useState<boolean>(storedPrefs.subsetDrillingEnabled ?? false);
     const [subsetDrillingCount, setSubsetDrillingCount] = useState<number>(storedPrefs.subsetDrillingCount ?? 20);
-    const normalizeGridStyle = (value: string | undefined): GridStyleChoice => {
-        if (value === "field" || value === "rice" || value === "none") return value;
-        if (value === "cross") return "field";
-        return "rice";
-    };
-
-    const [gridStyle, setGridStyle] = useState<GridStyleChoice>(normalizeGridStyle(storedPrefs.gridStyle));
-    const [gridVerticalShift, setGridVerticalShift] = useState<boolean>(storedPrefs.gridVerticalShift ?? false);
-    const [brushType, setBrushType] = useState<BrushType>(storedPrefs.brushType || "pencil");
-    const [strokeColor, setStrokeColor] = useState<string>(storedPrefs.strokeColor || "#111");
     const [reveal, setReveal] = useState(showDetailsDefault);
 
     // Only compute the count when the drawer is open (it can require scanning the pool).
@@ -590,50 +509,29 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
         setReveal(showDetailsDefault);
     }, [showDetailsDefault]);
 
-    // Language application
-    useEffect(() => {
-        let cancelled = false;
-        void (async () => {
-            const loaded = await ensureI18nLanguageLoaded(language);
-            if (cancelled) return;
-            await i18n.changeLanguage(loaded);
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [language, i18n]);
-
-    // Persist user preferences
+    // Persist Free practice's own preferences (the shared object also holds app-wide ones).
     useEffect(() => {
         const payload: Prefs = {
             selectedLevels,
             selectedPos,
             commonWords,
             characterMode,
-            leftHanded,
             tracingMode,
-            showHoverIndicator,
             mode,
             randomizeNext,
             orderByFrequency,
             reviewGrades,
             includeNewCards,
-            language,
-            padSizeChoice,
             showDetailsDefault,
-            traceFont,
             promptFont,
             advancedPosFilter,
-            gridStyle,
-            gridVerticalShift,
-            brushType,
-            strokeColor,
             subsetDrillingEnabled,
             subsetDrillingCount
         };
-        writeStorage("prefs.state", JSON.stringify(payload));
-    }, [selectedLevels, selectedPos, commonWords, characterMode, leftHanded, tracingMode, showHoverIndicator, mode, randomizeNext, orderByFrequency, reviewGrades, includeNewCards, language, padSizeChoice, showDetailsDefault, traceFont, promptFont, advancedPosFilter, gridStyle, gridVerticalShift, brushType, strokeColor, subsetDrillingEnabled, subsetDrillingCount]);
+        writePrefs(payload);
+    }, [selectedLevels, selectedPos, commonWords, characterMode, tracingMode, mode, randomizeNext, orderByFrequency, reviewGrades, includeNewCards, showDetailsDefault, promptFont, advancedPosFilter, subsetDrillingEnabled, subsetDrillingCount]);
 
+    const handwritingProps = padProps(handwriting);
     const card = queue[idx % Math.max(queue.length, 1)];
     const remaining = queue.length;
     const displayHanzi = card ? (characterMode === 'traditional' ? (card.traditional || card.hanzi) : card.hanzi) : "";
@@ -788,49 +686,31 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
         );
     };
 
-    const getDrawerTitle = () => {
-        switch (drawerView) {
-            case 'menu': return t("app.menu");
-            case 'help': return t("app.strokeGuide");
-            case 'tips': return t("app.deviceTips");
-            case 'pos-help': return t("app.posGuide");
-        }
-    };
+    const settingsSummary = selectedLevels.length === 0 || selectedLevels.length === levels.length
+        ? t("practice.allLevels")
+        : levels.filter(l => selectedLevelsSet.has(l.id)).map(l => l.label).join(", ");
+    const extraFilters = (commonWords !== "all" ? 1 : 0) + (selectedPos.length > 0 ? 1 : 0) + (reviewFilteringActive ? 1 : 0) + (subsetDrillingEnabled ? 1 : 0);
 
     return (
         <div className="free-practice">
-            <div style={{ position: "fixed", bottom: 20, left: 20, zIndex: 100 }}>
-                <button
-                    onClick={() => setIsDrawerOpen(true)}
-                    aria-label={t("app.menu")}
-                    style={{
-                        background: "var(--surface-strong)",
-                        border: "1px solid var(--border)",
-                        borderRadius: "50%",
-                        width: "48px",
-                        height: "48px",
-                        cursor: "pointer",
-                        color: "var(--text)",
-                        boxShadow: "var(--shadow-strong)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: "24px"
-                    }}
-                >
-                    ☰
+            <div className="practice-bar">
+                <div className="practice-mode" role="group" aria-label={t("mode.title")}>
+                    <button aria-pressed={mode === 'flashcard'} onClick={() => setMode('flashcard')}>{t("mode.flashcard")}</button>
+                    <button aria-pressed={mode === 'sentence'} onClick={() => setMode('sentence')}>{t("mode.sentence")}</button>
+                </div>
+                <button className="practice-settings-button" onClick={() => { setDrawerView('menu'); setIsDrawerOpen(true); }} aria-haspopup="dialog">
+                    <span aria-hidden="true">⚙</span> {t("practice.settings")}
+                    <span className="practice-settings-summary">{mode === 'flashcard' ? `${settingsSummary}${extraFilters ? ` · ${t("practice.moreFilters", { count: extraFilters })}` : ""}` : (tracingMode ? t("options.tracing") : "")}</span>
                 </button>
             </div>
 
             <Drawer
                 isOpen={isDrawerOpen}
                 onClose={() => setIsDrawerOpen(false)}
-                title={getDrawerTitle()}
+                title={drawerView === 'pos-help' ? t("app.posGuide") : t("practice.settings")}
             >
                 {drawerView === 'menu' && (
-                    <DrawerMenu
-                        mode={mode}
-                        setMode={setMode}
+                    <PracticeSettings
                         randomizeNext={randomizeNext}
                         setRandomizeNext={setRandomizeNext}
                         orderByFrequency={orderByFrequency}
@@ -839,8 +719,6 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
                         setReviewGrades={setReviewGrades}
                         includeNewCards={includeNewCards}
                         setIncludeNewCards={setIncludeNewCards}
-                        leftHanded={leftHanded}
-                        setLeftHanded={setLeftHanded}
                         levels={levels}
                         selectedLevels={selectedLevels}
                         toggleLevel={toggleLevel}
@@ -853,43 +731,21 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
                         setAdvancedPosFilter={setAdvancedPosFilter}
                         tracingMode={tracingMode}
                         setTracingMode={setTracingMode}
-                        showHoverIndicator={showHoverIndicator}
-                        setShowHoverIndicator={setShowHoverIndicator}
                         showDetailsDefault={showDetailsDefault}
                         setShowDetailsDefault={setShowDetailsDefault}
-                        padSizeChoice={padSizeChoice}
-                        setPadSizeChoice={setPadSizeChoice}
-                        traceFont={traceFont}
-                        setTraceFont={setTraceFont}
                         promptFont={promptFont}
                         setPromptFont={setPromptFont}
-                        gridStyle={gridStyle}
-                        setGridStyle={setGridStyle}
-                        gridVerticalShift={gridVerticalShift}
-                        setGridVerticalShift={setGridVerticalShift}
-                        brushType={brushType}
-                        setBrushType={setBrushType}
-                        strokeColor={strokeColor}
-                        setStrokeColor={setStrokeColor}
                         characterMode={characterMode}
                         setCharacterMode={setCharacterMode}
-                        language={language}
-                        setLanguage={setLanguage}
-                        theme={theme}
-                        setTheme={setTheme}
                         subsetDrillingEnabled={subsetDrillingEnabled}
                         setSubsetDrillingEnabled={setSubsetDrillingEnabled}
                         subsetDrillingCount={subsetDrillingCount}
                         setSubsetDrillingCount={setSubsetDrillingCount}
                         filteredCardsCount={filteredCardsCount}
-                        onNavigate={setDrawerView}
-                        onClose={() => setIsDrawerOpen(false)}
+                        onPosHelp={() => setDrawerView('pos-help')}
                     />
                 )}
-                {drawerView === 'help' && <DrawerHelp onBack={() => setDrawerView('menu')} />}
-                {drawerView === 'tips' && <DrawerTips onBack={() => setDrawerView('menu')} />}
                 {drawerView === 'pos-help' && <DrawerPosHelp onBack={() => setDrawerView('menu')} />}
-                {drawerView === 'licenses' && <DrawerLicenses onBack={() => setDrawerView('menu')} />}
             </Drawer>
 
             <p className="practice-source-note">Free practice uses the original vocabulary collection. For the supplied 2025 syllabus and cumulative targets, open Study plan.</p>
@@ -915,18 +771,7 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
                             </div>
 
                             <div className="card" style={{ padding: 16 }}>
-                                <PracticeArea
-                                    text={displayHanzi}
-                                    tracingMode={tracingMode}
-                                    padSizeChoice={padSizeChoice}
-                                    showHoverIndicator={showHoverIndicator}
-                                    traceFont={traceFont}
-                                    gridStyle={gridStyle}
-                                    gridVerticalShift={gridVerticalShift}
-                                    brushType={brushType}
-                                    alignRight={leftHanded}
-                                    strokeColor={strokeColor}
-                                />
+                                <PracticeArea text={displayHanzi} tracingMode={tracingMode} {...handwritingProps} />
                             </div>
                         </>
                     ) : (
@@ -963,18 +808,7 @@ export default function FreePractice({ cards: allCards }: { cards: Card[] }) {
                             {t("sentence.empty")}
                         </div>
                     ) : (
-                        <PracticeArea
-                            text={sentenceText}
-                            tracingMode={tracingMode}
-                            showHoverIndicator={showHoverIndicator}
-                            padSizeChoice={padSizeChoice}
-                            traceFont={traceFont}
-                            gridStyle={gridStyle}
-                            gridVerticalShift={gridVerticalShift}
-                            strokeColor={strokeColor}
-                            brushType={brushType}
-                            alignRight={leftHanded}
-                        />
+                        <PracticeArea text={sentenceText} tracingMode={tracingMode} {...handwritingProps} />
                     )}
                 </div>
             )}

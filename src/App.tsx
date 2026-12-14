@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AppearanceProvider, useAppearance } from './lib/appearance';
-import type { ThemeChoice } from './lib/appearance';
+import { AppearanceProvider } from './lib/appearance';
+import { PreferencesProvider } from './lib/preferences';
+import { SettingsDrawer } from './components/SettingsDrawer';
 import { loadVocabulary } from './lib/vocabulary';
 
 const Study = lazy(async () => {
@@ -23,7 +24,7 @@ class WorkspaceBoundary extends Component<{ children: ReactNode }, { failed: boo
 }
 function Workspace() {
     const [workspace, setWorkspace] = useState<'study' | 'practice' | 'modern'>('study');
-    const { theme, setTheme } = useAppearance();
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [online, setOnline] = useState(navigator.onLine);
     const [offlineReady, setOfflineReady] = useState(false);
     useEffect(() => {
@@ -47,8 +48,9 @@ function Workspace() {
                 <button aria-pressed={workspace === 'practice'} onClick={() => navigate('practice')}>Free practice</button>
                 <button aria-pressed={workspace === 'modern'} onClick={() => navigate('modern')}>Modern Chinese</button>
             </div>
-            <label className="theme-choice"><span className="sr-only">Appearance</span><select value={theme} onChange={e => setTheme(e.target.value as ThemeChoice)}><option value="system">System theme</option><option value="light">Light theme</option><option value="dark">Dark theme</option><option value="contrast">High contrast</option></select></label>
+            <button className="settings-button" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><span aria-hidden="true">⚙</span> Settings</button>
         </nav>
+        <SettingsDrawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         <p className="connection-status" role="status">{!online ? 'You’re offline · saved study is available on this device' : offlineReady ? 'Ready for offline study' : import.meta.env.PROD ? 'Preparing offline study…' : 'Local development preview'}</p>
         <div id="workspace" tabIndex={-1}>
             <WorkspaceBoundary key={workspace}><Suspense fallback={<section className="study-panel" role="status">Loading your {workspace === 'study' ? 'syllabus and study plan' : workspace === 'modern' ? 'modern Chinese collections' : 'writing workspace'}…</section>}>
@@ -57,4 +59,4 @@ function Workspace() {
         </div>
     </div>;
 }
-export default function App() { return <AppearanceProvider><Workspace /></AppearanceProvider>; }
+export default function App() { return <AppearanceProvider><PreferencesProvider><Workspace /></PreferencesProvider></AppearanceProvider>; }
