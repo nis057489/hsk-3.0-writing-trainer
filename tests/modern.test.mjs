@@ -8,9 +8,10 @@ const now = new Date(2026, 11, 14, 12).getTime();
 const recall = (time = now) => scheduleRecall(undefined, 'good', time);
 
 test('interest collection content has permanent unique IDs, context and coverage', () => {
-    assert.equal(modernWords.length, 48);
-    assert.equal(new Set(modernWords.map(w => w.id)).size, 48);
-    for (const topic of modernTopics) assert.equal(modernWords.filter(w => w.topic === topic.id).length, 8);
+    assert.equal(new Set(modernWords.map(w => w.id)).size, modernWords.length);
+    assert.equal(new Set(modernWords.map(w => w.hanzi)).size, modernWords.length, 'each word appears once');
+    for (const topic of modernTopics) assert.ok(modernWords.filter(w => w.topic === topic.id).length >= 8, topic.id);
+    assert.ok(modernWords.every(w => modernTopics.some(t => t.id === w.topic)));
     for (const word of modernWords) {
         assert.match(word.id, /^modern-[a-z-]+$/);
         assert.ok(word.note && word.example.hanzi && word.example.pinyin && word.example.meaning);

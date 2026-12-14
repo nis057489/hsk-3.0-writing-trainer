@@ -79,13 +79,13 @@ export default function ModernChinese() {
         {notice}
         {session ? <ModernSession words={session} onClose={() => { setSession(null); setNow(Date.now()); }} onGrade={(id, grade) => { const time = Date.now(); setNow(time); setReviews(previous => ({ ...previous, [id]: scheduleRecall(previous[id], grade, time) })); }} /> : <>
             <header className="modern-hero">
-                <div><span className="study-eyebrow">BEYOND THE SYLLABUS · 48 WORDS, SIX WORLDS</span><h1>Chinese for what<br />you’re into.</h1><p>Build a robot. Talk about art. Find your <span lang="zh">学习搭子</span>.<br />Useful words for the conversations you actually want to have.</p></div>
+                <div><span className="study-eyebrow">BEYOND THE SYLLABUS · {modernWords.length} WORDS · {modernTopics.length} WORLDS</span><h1>Chinese for what<br />you’re into.</h1><p>Build a robot. Talk about art. Find your <span lang="zh">学习搭子</span>.<br />Useful words for the conversations you actually want to have.</p></div>
                 <div className="modern-hero-type" lang="zh" aria-hidden="true">智<span>艺</span>潮</div>
             </header>
             <p className="modern-scope">Optional interest collections with their own review history. Some words overlap HSK; practice here does not change your exam progress or partner check-in totals.</p>
             <div className="modern-topics" role="group" aria-label="Modern Chinese topics">
                 <button aria-pressed={topic === 'all'} onClick={() => setTopic('all')}><span aria-hidden="true">∞</span>All interests<small>Mix it up</small></button>
-                {modernTopics.map(item => <button key={item.id} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)}><span lang="zh" aria-hidden="true">{item.mark}</span>{item.label}<small>8 words</small></button>)}
+                {modernTopics.map(item => <button key={item.id} aria-pressed={topic === item.id} onClick={() => setTopic(item.id)}><span lang="zh" aria-hidden="true">{item.mark}</span>{item.label}<small>{modernWords.filter(w => w.topic === item.id).length} words</small></button>)}
             </div>
             <section className="study-panel modern-practice" aria-label="Modern practice">
                 <div><span className="study-eyebrow">SMALL DOSE. REAL CONVERSATION.</span><h2>{selectedTopic ? selectedTopic.label : 'Follow your curiosity'}</h2><p>{selectedTopic?.description || 'Mix interests, retrieve what you know, then put it into a sentence.'}</p>

@@ -152,8 +152,8 @@ test('modern collections support contextual recall, persistent reviews and HSK i
     const before = await page.evaluate(() => ({ study: localStorage.getItem('hsk3.study.v1'), partners: localStorage.getItem('hsk3.partner.snapshots') }));
     await page.getByRole('button', { name: 'Modern Chinese', exact: true }).click();
     await expect(page.getByRole('heading', { name: /Chinese for what/ })).toBeVisible();
-    await page.getByRole('button', { name: 'AI 8 words', exact: true }).click();
-    await expect(page.locator('.modern-word')).toHaveCount(8);
+    await page.getByRole('button', { name: 'AI 16 words', exact: true }).click();
+    await expect(page.locator('.modern-word')).toHaveCount(16);
     await page.getByRole('searchbox').fill('TI SHI CI');
     await expect(page.locator('.modern-word')).toHaveCount(1);
     await expect(page.locator('.modern-word')).toContainText('提示词');
@@ -174,7 +174,7 @@ test('modern collections support contextual recall, persistent reviews and HSK i
     await context.setOffline(true);
     await page.reload();
     await page.getByRole('button', { name: 'Modern Chinese', exact: true }).click();
-    await expect(page.getByText(/1 \/ 48 introduced/)).toBeVisible();
+    await expect(page.getByText(/^1 \/ \d+ introduced/)).toBeVisible();
     await page.getByRole('searchbox').fill('提示词');
     await expect(page.getByRole('button', { name: /Practice this selection/ })).toBeDisabled();
     await expect(page.locator('.modern-word')).toContainText('Learning');
