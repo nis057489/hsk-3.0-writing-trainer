@@ -764,6 +764,7 @@ button:focus-visible,
 .study-level progress::-webkit-progress-bar { background: var(--surface-strong); }
 .study-level progress::-webkit-progress-value { background: var(--accent); }
 .study-level progress::-moz-progress-bar { background: var(--accent); }
+.study-level .study-test-out { display: block; margin-top: 6px; padding: 5px 11px; font-size: 12px; }
 .study-missions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 22px 0; }
 .study-mission { border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
 .study-mission p { font-size: 14px; }

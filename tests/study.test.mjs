@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { defaultPlan, dateKey, loadStudy, scheduleRecall, isRetained, buildSession, studyStats, DAY, parseStudyBackup, mergeStudyBackup, normalizeSearch } from '../src/lib/study.ts';
+import { defaultPlan, dateKey, loadStudy, scheduleRecall, isRetained, buildSession, studyStats, DAY, parseStudyBackup, mergeStudyBackup, normalizeSearch, placementSample, placeLevel, placementPerDay, placementPassMark, PLACEMENT_SAMPLE } from '../src/lib/study.ts';
 const now = new Date(2026, 11, 14, 12).getTime();
 const makeState = () => ({ version: 1, plan: defaultPlan(new Date(now)), reviews: {}, activities: {} });
 const item = (id, level = 1, kind = 'vocabulary') => ({ id, level, kind, hanzi: '爱', pinyin: 'ài', meaning: 'love', page: 77 });
@@ -137,4 +137,72 @@ test('prototype-shaped review IDs cannot change the progress record prototype', 
     const r = scheduleRecall(undefined, 'good', now);
     const raw = JSON.stringify(s).replace('"reviews":{}', `"reviews":{"__proto__":${JSON.stringify(r)}}`);
     assert.throws(() => parseStudyBackup(raw));
+});
+
+const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const level1 = [
+    ...Array.from({ length: 300 }, (_, i) => item(`v${i}`, 1)),
+    ...Array.from({ length: 246 }, (_, i) => item(`r${i}`, 1, 'recognize')),
+    ...Array.from({ length: 100 }, (_, i) => item(`w${i}`, 1, 'write')),
+];
+test('level check samples unseen items of one level and always includes every kind', () => {
+    const s = makeState();
+    s.reviews.v0 = scheduleRecall(undefined, 'good', now);
+    for (let seed = 1; seed < 40; seed++) {
+        const picked = placementSample([...level1, ...sample], s, 1, PLACEMENT_SAMPLE, seeded(seed));
+        assert.equal(picked.length, PLACEMENT_SAMPLE);
+        assert.equal(new Set(picked.map(i => i.id)).size, PLACEMENT_SAMPLE);
+        assert.ok(picked.every(i => i.level === 1 && i.id !== 'v0'));
+        for (const kind of ['vocabulary', 'recognize', 'write']) assert.ok(picked.some(i => i.kind === kind), kind);
+    }
+    assert.equal(placementPassMark(24), 22);
+});
+test('placed items are spread at a daily cap and never count as introduced or retained', () => {
+    const s = makeState();
+    s.reviews.v0 = scheduleRecall(undefined, 'again', now);
+    const placed = placeLevel([...level1, ...sample], s, 1, now, seeded());
+    const perDay = placementPerDay(s.plan);
+    assert.deepEqual(placed.reviews.v0, s.reviews.v0);
+    assert.equal(placed.reviews.two, undefined);
+    const ids = [...level1, ...sample].filter(i => i.level === 1 && i.id !== 'v0').map(i => i.id);
+    assert.ok(ids.every(id => placed.reviews[id].placed));
+    for (let d = 0; d < 60; d++) {
+        const due = ids.filter(id => placed.reviews[id].due <= now + d * DAY && placed.reviews[id].due > now + (d - 1) * DAY).length;
+        assert.ok(due <= perDay, `day ${d}: ${due}`);
+    }
+    const stats = studyStats([...level1, ...sample], placed, now);
+    assert.equal(stats.placed, ids.length);
+    assert.equal(stats.introducedToday, 1);
+    assert.equal(stats.retained, 0);
+    assert.equal(stats.due, 0); // nothing placed is due on the day of placement
+    // A later placement queues behind the first instead of doubling the daily load.
+    const more = Array.from({ length: 100 }, (_, i) => item(`l2-${i}`, 2));
+    const both = placeLevel(more, placed, 2, now, seeded());
+    const lastFirst = Math.max(...ids.map(id => placed.reviews[id].due));
+    assert.ok(more.every(i => both.reviews[i.id].due >= lastFirst));
+});
+test('a placed item gets a short first interval, and a miss falls back into normal learning', () => {
+    const s = placeLevel(level1, makeState(), 1, now, seeded());
+    const far = Object.values(s.reviews).reduce((a, b) => (b.due > a.due ? b : a));
+    assert.ok(far.interval > 30);
+    const checked = scheduleRecall(far, 'good', far.due);
+    assert.equal(checked.placed, undefined);
+    assert.equal(checked.successes, 1);
+    assert.equal(checked.interval, 4);
+    const missed = scheduleRecall(far, 'again', far.due);
+    assert.equal(missed.successes, 0);
+    assert.ok(missed.interval < 1);
+    // The first check counts even on the day the level was placed.
+    assert.equal(scheduleRecall(far, 'good', now + 1000).successes, 1);
+});
+test('placed reviews survive storage, and real reviews win backup merges', () => {
+    const placed = placeLevel(level1.slice(0, 50), makeState(), 1, now, seeded());
+    assert.deepEqual(loadStudy(JSON.stringify(placed), new Date(now)), placed);
+    assert.deepEqual(parseStudyBackup(JSON.stringify(placed)), placed);
+    const other = makeState();
+    other.reviews.v1 = scheduleRecall(undefined, 'hard', now - 5 * DAY);
+    assert.equal(mergeStudyBackup(other, placed).reviews.v1.placed, undefined);
+    assert.equal(mergeStudyBackup(placed, other).reviews.v1.placed, undefined);
+    const bad = structuredClone(placed); bad.reviews.v1.placed = 'yes';
+    assert.equal(loadStudy(JSON.stringify(bad), new Date(now)).reviews.v1, undefined);
 });

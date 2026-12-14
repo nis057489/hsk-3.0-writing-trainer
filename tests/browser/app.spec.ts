@@ -182,3 +182,38 @@ test('modern collections support contextual recall, persistent reviews and HSK i
     expect(await page.locator('.app').evaluate(e => e.scrollWidth > e.clientWidth)).toBe(false);
     await page.screenshot({ path: 'test-results/mobile-modern.png', fullPage: true });
 });
+
+test('a passed level check places the rest of the level without counting it as retained', async ({ page }) => {
+    const errors: string[] = []; page.on('pageerror', e => errors.push(e.message));
+    await ready(page);
+    await page.getByRole('button', { name: 'Test out of HSK 2 · 24 items' }).click();
+    await expect(page.getByText('LEVEL CHECK · HSK 2')).toBeVisible();
+    for (let i = 0; i < 24; i++) {
+        await page.getByRole('button', { name: 'Reveal & check' }).click();
+        await page.getByRole('button', { name: i === 0 ? /^Hard/ : /^Good/ }).click();
+    }
+    await expect(page.getByText('HSK 2 placed:')).toBeVisible();
+    await expect(page.getByText(/The other 301 new items skip introduction/)).toBeVisible();
+    await page.getByRole('button', { name: 'Continue today’s plan' }).click();
+    await expect(page.getByText('301 placed, awaiting first review')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Test out of HSK 2/ })).toHaveCount(0);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.study.v1')!));
+    const reviews = Object.values(saved.reviews) as { placed?: boolean; due: number }[];
+    expect(reviews.filter(r => r.placed)).toHaveLength(301);
+    expect(reviews.filter(r => r.placed).every(r => r.due > Date.now())).toBe(true);
+    await expect(page.locator('.study-level').nth(1)).toContainText('0 / 325 retained');
+    expect(errors).toEqual([]);
+});
+
+test('a failed level check skips nothing', async ({ page }) => {
+    await ready(page);
+    await page.getByRole('button', { name: 'Test out of HSK 1 · 24 items' }).click();
+    for (let i = 0; i < 24; i++) {
+        await page.getByRole('button', { name: 'Reveal & check' }).click();
+        await page.getByRole('button', { name: i < 3 ? /^Again/ : /^Good/ }).click();
+    }
+    await expect(page.getByText('HSK 1 not placed:')).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.study.v1')!));
+    expect(Object.keys(saved.reviews)).toHaveLength(24);
+    expect(Object.values(saved.reviews).some(r => (r as { placed?: boolean }).placed)).toBe(false);
+});

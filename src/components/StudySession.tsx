@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { Grade } from '../lib/types';
 import type { StudyItem } from '../lib/study';
 import { levelLabel } from '../lib/study';
 import { cleanHanzi } from '../lib/studyData';
 import { PracticeArea } from './PracticeArea';
 
-export function StudySession({ items, onGrade, onClose }: { items: StudyItem[]; onGrade: (id: string, grade: Grade) => void; onClose: () => void }) {
+type Check = { eyebrow: string; guidance: string; summary: ReactNode };
+/** `check` turns the session into a level check: stricter grading guidance and a result summary. */
+export function StudySession({ items, onGrade, onClose, check }: { items: StudyItem[]; onGrade: (id: string, grade: Grade) => void; onClose: () => void; check?: Check }) {
     const [queue, setQueue] = useState(items);
     const [revealed, setRevealed] = useState(false);
     const [counts, setCounts] = useState({ total: 0, recalled: 0 });
@@ -22,7 +25,7 @@ export function StudySession({ items, onGrade, onClose }: { items: StudyItem[]; 
         setAnswer('');
     }
     return <section className="study-session study-panel" aria-label="Study session">
-        <div className="study-row"><span className="study-eyebrow">RECALL → CHECK → REVIEW</span><button onClick={onClose}>Back to plan</button></div>
+        <div className="study-row"><span className="study-eyebrow">{check?.eyebrow || 'RECALL → CHECK → REVIEW'}</span><button onClick={onClose}>Back to plan</button></div>
         {item ? <>
             <p>{counts.total + 1} of {items.length} · {levelLabel(item.level)} · {item.kind === 'write' ? 'Handwriting from memory' : item.kind === 'recognize' ? 'Character recognition' : 'Vocabulary recall'}</p>
             <h2>{item.kind === 'write' ? 'Write the character before revealing it' : 'Recall the pronunciation and meaning'}</h2>
@@ -42,7 +45,7 @@ export function StudySession({ items, onGrade, onClose }: { items: StudyItem[]; 
                     <p>{item.meaning || 'No English gloss is bundled for this entry. Check the meaning with your course dictionary before grading; pinyin alone does not verify meaning.'}</p>
                     <small>Syllabus p. {item.page}{item.levelNote && item.levelNote !== String(item.level) ? ` · source level notation: ${item.levelNote} (additional uses at later levels)` : ''}. Dictionary glosses may include senses beyond this level.</small>
                 </div>
-                <p>Grade your first attempt, before seeing the answer. For a new item or a mistake, study the answer and choose Again.</p>
+                <p>{check?.guidance || 'Grade your first attempt, before seeing the answer. For a new item or a mistake, study the answer and choose Again.'}</p>
                 <div className="study-grades">
                     <button onClick={() => grade('again')}>Again <small>Not recalled · 10 min</small></button>
                     <button onClick={() => grade('hard')}>Hard <small>Hesitant · 1 day</small></button>
@@ -53,6 +56,7 @@ export function StudySession({ items, onGrade, onClose }: { items: StudyItem[]; 
         </> : <div aria-live="polite">
             <span className="study-eyebrow">SESSION COMPLETE</span>
             <h2>{counts.recalled} / {counts.total} recalled without help</h2>
+            {check?.summary}
             <p>Your next reviews are scheduled. A later recall check is more useful than repeating an answer you just saw.</p>
             {errors.length > 0 && <><h3>Repair these mistakes</h3><p>Compare the answer, explain the confusion, and make one personal example. These items are due again in 10 minutes.</p><ul>{errors.map(e => <li key={e.id}><span lang="zh">{cleanHanzi(e.hanzi)}</span> · {e.pinyin}</li>)}</ul></>}
             <button className="study-primary" onClick={onClose}>Continue today’s plan</button>

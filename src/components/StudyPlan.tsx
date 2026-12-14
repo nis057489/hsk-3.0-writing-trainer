@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { buildSession, dateKey, dayNumber, defaultPlan, isRetained, levelLabel, loadStudy, scheduleRecall, STUDY_KEY, studyStats, normalizeSearch, mergeStudyBackup } from '../lib/study';
+import { buildSession, dateKey, dayNumber, defaultPlan, isRetained, levelLabel, loadStudy, scheduleRecall, STUDY_KEY, studyStats, normalizeSearch, mergeStudyBackup, placementSample, placeLevel, placementPassMark, isPlacementPass, placementPerDay, PLACEMENT_SAMPLE, PLACEMENT_MIN_UNSEEN } from '../lib/study';
 import type { StudyItem, StudyLevel, StudyPlan as Plan } from '../lib/study';
 import type { StudyData } from '../lib/studyData';
 import { lessons } from '../data/studyLessons';
@@ -7,6 +7,7 @@ import { PartnerExchange } from './PartnerExchange';
 import { StudyBackup } from './StudyBackup';
 import { StudySession } from './StudySession';
 import type { ReactNode } from 'react';
+import type { Grade } from '../lib/types';
 
 // The user may keep the source PDF untracked. Clean checkouts still build.
 const localPdfs = import.meta.glob('../../H_DG_1110.pdf', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -16,6 +17,7 @@ const bands: StudyLevel[] = [1, 2, 3, 4, 5, 6, 7];
 function SourceLink({ page, children }: { page: number; children: ReactNode }) {
     return pdfUrl ? <a href={`${pdfUrl}#page=${page + 3}`} target="_blank" rel="noreferrer">{children}</a> : <span>Source PDF · p. {page}</span>;
 }
+type Placement = { level: StudyLevel; ids: string[]; grades: Record<string, Grade>; placed?: number };
 const formatDate = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData }) {
@@ -29,6 +31,7 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
     const [editing, setEditing] = useState(false);
     const [now, setNow] = useState(Date.now());
     const [session, setSession] = useState<StudyItem[] | null>(null);
+    const [placement, setPlacement] = useState<Placement | null>(null);
     const [grammarAnswer, setGrammarAnswer] = useState(false);
     const [section, setSection] = useState<'vocabulary' | 'recognize' | 'write' | 'grammar' | 'topics' | 'tasks'>('vocabulary');
     const [query, setQuery] = useState('');
@@ -82,12 +85,39 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
         const a = document.createElement('a'); a.href = url; a.download = `hsk-study-${today}.json`; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-    if (session) return <main className="study" lang="en"><StudySession items={session} onClose={() => { setSession(null); setNow(Date.now()); }} onGrade={(id, grade) => {
+    function startCheck(level: StudyLevel) {
+        const sample = placementSample(studyItems, state, level);
+        setPlacement({ level, ids: sample.map(i => i.id), grades: {} });
+        setSession(sample);
+    }
+    function checkSummary(p: Placement) {
+        const passed = p.ids.filter(id => isPlacementPass(p.grades[id])).length;
+        const mark = placementPassMark(p.ids.length);
+        if (p.placed === undefined) return <div className="study-feedback"><p><strong>{levelLabel(p.level)} not placed:</strong> {passed} of {p.ids.length} recalled; the pass mark is {mark}.</p><p>Keep learning this level through daily practice. Items you recalled are already scheduled for review, so the next check draws a fresh sample.</p></div>;
+        const last = Math.max(...Object.values(state.reviews).filter(r => r.placed).map(r => r.due));
+        return <div className="study-feedback"><p><strong>{levelLabel(p.level)} placed:</strong> {passed} of {p.ids.length} recalled (pass mark {mark}).</p>
+            <p>The other {p.placed.toLocaleString()} new items skip introduction. Each one comes back once as a review: up to {placementPerDay(state.plan)} a day, finishing by {formatDate(dateKey(new Date(last)))}. Anything you miss goes back into normal learning.</p>
+            <p>Placed items count as retained only after you recall them on separate days.</p></div>;
+    }
+    if (session) return <main className="study" lang="en"><StudySession items={session} onClose={() => { setSession(null); setPlacement(null); setNow(Date.now()); }} check={placement ? {
+        eyebrow: `LEVEL CHECK · ${levelLabel(placement.level)}`,
+        guidance: 'Grade strictly. Choose Good only if you recalled the whole answer unaided. A generous grade here skips practice you still need.',
+        summary: placement.ids.every(id => placement.grades[id]) && checkSummary(placement),
+    } : undefined} onGrade={(id, grade) => {
         const time = Date.now();
+        let place: StudyLevel | undefined;
+        if (placement?.ids.includes(id)) {
+            const grades = { ...placement.grades, [id]: grade };
+            const passed = placement.ids.filter(x => isPlacementPass(grades[x])).length;
+            if (placement.ids.every(x => grades[x]) && passed >= placementPassMark(placement.ids.length)) place = placement.level;
+            const placed = place && studyItems.filter(i => i.level === place && i.id !== id && !state.reviews[i.id]).length;
+            setPlacement({ ...placement, grades, placed: place ? placed || 0 : undefined });
+        }
         setState(s => {
             const day = dateKey(new Date(time));
             const activity = s.activities[day] || [];
-            return { ...s, reviews: { ...s.reviews, [id]: scheduleRecall(s.reviews[id], grade, time) }, activities: { ...s.activities, [day]: activity.includes('recall') ? activity : [...activity, 'recall'] } };
+            const next = { ...s, reviews: { ...s.reviews, [id]: scheduleRecall(s.reviews[id], grade, time) }, activities: { ...s.activities, [day]: activity.includes('recall') ? activity : [...activity, 'recall'] } };
+            return place ? placeLevel(studyItems, next, place, time) : next;
         });
         setNow(time);
     }} />{storageError && <p role="alert">Your browser could not save progress. Keep this page open and export a backup from the plan.</p>}</main>;
@@ -136,9 +166,13 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
                 {bands.filter(l => l <= state.plan.level).map(l => {
                     const items = stats.core.filter(i => i.level === l);
                     const retained = items.filter(i => isRetained(state.reviews[i.id])).length;
+                    const placed = items.filter(i => state.reviews[i.id]?.placed).length;
+                    const unseen = items.filter(i => !state.reviews[i.id]).length;
                     const words = items.filter(i => i.kind === 'vocabulary').length;
-                    return <div className="study-level" key={l}><div className="study-row"><strong>{levelLabel(l)}</strong><span>{retained} / {items.length} retained</span></div><progress aria-label={`${levelLabel(l)} retained items`} max={items.length} value={retained} /><small>{words.toLocaleString()} vocabulary entries + {items.length - words} character objectives</small></div>;
+                    return <div className="study-level" key={l}><div className="study-row"><strong>{levelLabel(l)}</strong><span>{retained} / {items.length} retained</span></div><progress aria-label={`${levelLabel(l)} retained items`} max={items.length} value={retained} /><small>{words.toLocaleString()} vocabulary entries + {items.length - words} character objectives{placed > 0 && ` · ${placed.toLocaleString()} placed, awaiting first review`}</small>
+                        {unseen >= PLACEMENT_MIN_UNSEEN && <button className="study-test-out" onClick={() => startCheck(l)}>Test out of {levelLabel(l)} · {PLACEMENT_SAMPLE} items</button>}</div>;
                 })}
+                <details><summary>How testing out works</summary><p>A level check is a random sample of {PLACEMENT_SAMPLE} new items from one level, mixing words, reading characters and handwriting. Recall {placementPassMark(PLACEMENT_SAMPLE)} or more and the rest of the level skips its introduction sessions. It is not marked as known: each item comes back once as a review, spread over the following weeks ({placementPerDay(state.plan)} a day at your current study time). Any item you miss goes back into normal learning. Below the pass mark, nothing is skipped. Items you recalled are scheduled, and you can take a fresh check later.</p></details>
                 <p className="study-muted">“Retained” means at least three successful recall days and a review interval of seven days or more. It is a learning indicator, not an exam score. Word and character objectives are counted separately.</p>
             </section>
         </div>
