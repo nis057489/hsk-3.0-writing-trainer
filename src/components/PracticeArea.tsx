@@ -144,14 +144,6 @@ export function PracticeArea({ text, tracingMode, padSizeChoice, showHoverIndica
         return Array.from(text).filter(ch => ch.trim().length > 0);
     }, [text]);
 
-    if (characters.length === 0) {
-        return (
-            <div className="practice-empty">
-                {t("practice.empty")}
-            </div>
-        );
-    }
-
     const padSize = useMemo(() => {
         const baseSizes = {
             xs: 90,
@@ -162,6 +154,14 @@ export function PracticeArea({ text, tracingMode, padSizeChoice, showHoverIndica
         const scale = compact ? 0.9 : 1;
         return Math.round(baseSizes[padSizeChoice] * scale);
     }, [compact, padSizeChoice]);
+
+    if (characters.length === 0) {
+        return (
+            <div className="practice-empty">
+                {t("practice.empty")}
+            </div>
+        );
+    }
 
     return (
         <div className={`practice-shell${compact ? " compact" : ""}`}>

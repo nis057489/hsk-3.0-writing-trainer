@@ -28,6 +28,7 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
     // Strokes are stored in normalized coordinates (0-1)
     const [strokes, setStrokes] = useState<Stroke[]>([]);
     const isDownRef = useRef(false);
+    const activePointerRef = useRef<number | null>(null);
 
     const hoverRafIdRef = useRef<number | null>(null);
     const pendingHoverRef = useRef<Point | null>(null);
@@ -257,7 +258,7 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
     useEffect(() => {
         redraw();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [strokes, tracingMode, character, traceFont, brushType]);
+    }, [strokes, tracingMode, character, traceFont, brushType, strokeColor, gridStyle, gridVerticalShift]);
 
     useEffect(() => {
         const c = canvasRef.current;
@@ -360,6 +361,8 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
         };
 
         const onPointerDown = (e: PointerEvent) => {
+            if (activePointerRef.current !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+            activePointerRef.current = e.pointerId;
             e.preventDefault();
             c.setPointerCapture(e.pointerId);
             isDownRef.current = true;
@@ -405,9 +408,10 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
                 }
                 return;
             }
+            if (e.pointerId !== activePointerRef.current) return;
             e.preventDefault();
-            const newPt = getPos(e, c);
-            currentStroke.current.push(newPt);
+            const samples = e.getCoalescedEvents?.();
+            for (const sample of samples?.length ? samples : [e]) currentStroke.current.push(getPos(sample, c));
 
             if (drawRafIdRef.current == null) {
                 drawRafIdRef.current = window.requestAnimationFrame(flushDraw);
@@ -415,9 +419,8 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
         };
 
         const onPointerUp = (e: PointerEvent) => {
-            if (!isDownRef.current) return;
+            if (!isDownRef.current || e.pointerId !== activePointerRef.current) return;
             e.preventDefault();
-            isDownRef.current = false;
 
             if (drawRafIdRef.current != null) {
                 window.cancelAnimationFrame(drawRafIdRef.current);
@@ -425,7 +428,11 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
             }
 
             // Ensure the last segment is flushed before we commit the stroke.
+            if (e.type === 'pointerup') currentStroke.current.push(getPos(e, c));
             flushDraw();
+            isDownRef.current = false;
+            activePointerRef.current = null;
+            if (c.hasPointerCapture(e.pointerId)) c.releasePointerCapture(e.pointerId);
 
             const done = currentStroke.current;
             currentStroke.current = [];
@@ -461,13 +468,15 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
             }
 
             setHoverPoint(null);
-            onPointerUp(e);
+            // Captured pen strokes may legitimately travel outside the pad.
+            if (!c.hasPointerCapture(e.pointerId)) onPointerUp(e);
         };
 
         c.addEventListener("pointerdown", onPointerDown, { passive: false });
         c.addEventListener("pointermove", onPointerMove, { passive: false });
         c.addEventListener("pointerup", onPointerUp, { passive: false });
         c.addEventListener("pointercancel", onPointerUp, { passive: false });
+        c.addEventListener("lostpointercapture", onPointerUp);
         c.addEventListener("pointerover", onPointerOver, { passive: true });
         c.addEventListener("pointerleave", onPointerLeave, { passive: false });
 
@@ -484,6 +493,10 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
             c.removeEventListener("pointermove", onPointerMove);
             c.removeEventListener("pointerup", onPointerUp);
             c.removeEventListener("pointercancel", onPointerUp);
+            c.removeEventListener("lostpointercapture", onPointerUp);
+            isDownRef.current = false;
+            activePointerRef.current = null;
+            currentStroke.current = [];
             c.removeEventListener("pointerover", onPointerOver);
             c.removeEventListener("pointerleave", onPointerLeave);
         };
@@ -542,6 +555,8 @@ export function DrawingPad({ size, tracingMode, character, showHoverIndicator = 
                 >
                     <canvas
                         ref={canvasRef}
+                        aria-label="Chinese handwriting pad"
+                        role="img"
                         style={{
                             background: "transparent",
                             touchAction: "none",

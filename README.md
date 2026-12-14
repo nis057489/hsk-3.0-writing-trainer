@@ -102,3 +102,83 @@ The vocabulary meanings are English by default. Community translations can be ad
 ## Credits
 
 Shout out to @drkameleon for the JSON vocabulary source: [@drkameleon’s HSK lists](https://github.com/drkameleon/complete-hsk-vocabulary/tree/main) and @Steve-yuu for the font [YShi-Written](https://github.com/Steve-Yuu/YShi-Written). Thanks!
+
+## Structured HSK 3.0 study
+
+The **Study plan** workspace opens by default. Choose a cumulative target (HSK 1–6
+or the syllabus's combined 7–9 band), exam date, daily time budget and study days
+per week. The default goal is six calendar months away. **Free practice** retains
+the original writing tools and older vocabulary tags.
+
+The plan includes:
+
+- All vocabulary and character requirements up to the target level, with separate
+  recognition and handwriting objectives. New items are interleaved by objective
+  within each level; due reviews take priority over new material.
+- Daily retrieval sessions with answers hidden until revealed, self-grading,
+  error repair, and subsequent reviews. Repeated grading on one day cannot earn
+  the retention indicator. No automatic handwriting or pronunciation scoring.
+- Listening, speaking, reading, writing and grammar routines, a phased roadmap,
+  and a weekly checkpoint. The seven starter grammar lessons are authored examples,
+  not a complete course; use the full grammar reference and course materials to
+  extend them. Audio, graded texts, official sample papers and teacher feedback
+  are supplied by the learner.
+- Next-level practice capped at five new items per day, unlocked at 80% core
+  retention once due core reviews and the daily introduction allowance are handled.
+  Advanced learners get synthesis/translation goals within the shared 7–9 band.
+- A searchable syllabus reference with original PDF page links, self-reported
+  source-page practice checklists, local progress and a JSON export.
+
+The new study UI is English, with the original Chinese syllabus text. Existing
+free-practice UI translations remain available. Study progress uses the separate
+`hsk3.study.v1` localStorage key; old vocabulary grades are not silently treated as
+mastery of the new syllabus. The JSON export is for external archival; there is
+currently no in-app import. Browser storage is device-local.
+
+### Syllabus provenance
+
+`H_DG_1110.pdf` is the supplied **HSK 考试大纲**, published November 2025,
+with July 2026 printed as the implementation date. `src/data/syllabus.json`
+contains its SHA-256, 11,000 numbered vocabulary entries, the full reading and
+writing character lists, and extracted task/topic/grammar pages. Printed pages
+are three pages behind PDF viewer page numbers. The original PDF is authoritative
+for layout, homograph markers, parts of speech and later-level senses.
+
+| Target | Cumulative vocabulary | Reading characters | Writing characters |
+| --- | ---: | ---: | ---: |
+| 1 | 300 | 246 | 100 |
+| 2 | 500 | 371 | 100 |
+| 3 | 1,000 | 655 | 250 |
+| 4 | 2,000 | 1,096 | 400 |
+| 5 | 3,600 | 1,527 | 550 |
+| 6 | 5,400 | 1,940 | 700 |
+| 7–9 | 11,000 | 3,088 | 1,200 |
+
+Levels 1–2 share a writing list; these are foundations, not a claim that HSK 1
+has a written-production exam section. Vocabulary English glosses come from the
+existing dictionary and a small authored supplement, not from the syllabus.
+Entries without glosses are explicitly identified. Character prompts may use a
+masked dictionary word as context; its pinyin and gloss describe the whole word.
+
+To regenerate, install Python 3 and Poppler (`pdftotext`), keep the source PDF in
+the repository root, and run `npm run syllabus:build`. The extractor removes large
+diagonal watermarks using bounding boxes and asserts continuous vocabulary and
+character numbering plus exact per-level vocabulary counts. The generated JSON
+is committed data; regular app builds do not need Python or Poppler. When present locally, the PDF is bundled by Vite for original-page links;
+when omitted from a checkout, the app still builds and shows printed page references
+alongside the extracted content. Offline PDF viewing requires opening it online once. Core study data is included in the cached app bundle.
+
+### Learning methods and validation
+
+Retrieval before reveal, feedback, and practice spaced over time follow the
+practice-testing and distributed-practice principles described in
+[John Dunlosky's research summary](https://www.aft.org/sites/default/files/dunlosky_0.pdf).
+The particular scheduler, time estimates and stretch thresholds are app heuristics;
+retention indicators are not exam readiness scores or guarantees. Checkboxes log
+practice, not assessed skill mastery. A committed learner still needs realistic
+listening, speaking and exam-format practice.
+
+Run `npm test`, `npm run meanings:validate`, and `npm run build`. Automated tests
+cover cumulative scope, review priority, persistent daily limits, backlogs,
+retention across days, stretch boundaries, date handling, storage recovery, source
+counts and grammar boundaries. CI runs these alongside the existing build checks.

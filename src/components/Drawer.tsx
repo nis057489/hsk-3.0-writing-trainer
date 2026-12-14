@@ -1,46 +1,26 @@
-import React, { useEffect } from "react";
+import { useEffect, useId, useRef } from 'react';
+import type { ReactNode } from 'react';
 
-interface DrawerProps {
-    isOpen: boolean;
-    onClose: () => void;
-    children: React.ReactNode;
-    title?: string;
-}
-
-export function Drawer({ isOpen, onClose, children, title }: DrawerProps) {
+export function Drawer({ isOpen, onClose, children, title }: { isOpen: boolean; onClose: () => void; children: ReactNode; title?: string }) {
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const titleId = useId();
     useEffect(() => {
-        if (isOpen) {
-            document.body.style.overflow = "hidden";
-        } else {
-            document.body.style.overflow = "";
-        }
+        const dialog = dialogRef.current;
+        if (!isOpen || !dialog) return;
+        const previous = document.activeElement;
+        dialog.showModal();
         return () => {
-            document.body.style.overflow = "";
+            dialog.close();
+            if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
         };
     }, [isOpen]);
-
-    if (!isOpen) return null;
-
-    return (
-        <>
-            {/* Backdrop */}
-            <div
-                className="drawer-backdrop open"
-                onClick={onClose}
-            />
-
-            {/* Drawer Panel */}
-            <div className="drawer open">
-                <div className="drawer-header">
-                    {title && <h2>{title}</h2>}
-                    <button className="drawer-close" onClick={onClose}>
-                        &times;
-                    </button>
-                </div>
-                <div className="drawer-content">
-                    {children}
-                </div>
-            </div>
-        </>
-    );
+    return <dialog ref={dialogRef} className="drawer" aria-labelledby={titleId}
+        onCancel={event => { event.preventDefault(); onClose(); }}
+        onClick={event => {
+            if (event.target !== event.currentTarget) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
+        }}>
+        {isOpen && <><div className="drawer-header"><h2 id={titleId}>{title || 'Settings'}</h2><button className="drawer-close" aria-label="Close settings" onClick={onClose} autoFocus>×</button></div><div className="drawer-content">{children}</div></>}
+    </dialog>;
 }
