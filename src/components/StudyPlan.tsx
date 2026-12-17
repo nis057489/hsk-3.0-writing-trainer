@@ -38,6 +38,8 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
     const deferredQuery = useDeferredValue(normalizeSearch(query));
     const [pageIndex, setPageIndex] = useState(0);
     const [sourceLevel, setSourceLevel] = useState(0);
+    // An incoming check-in link opens the partner panel; keep it at the top so it is seen.
+    const [partnerFirst] = useState(() => new URLSearchParams(location.hash.slice(1)).has('checkin'));
     const today = dateKey(new Date(now));
     const stats = useMemo(() => studyStats(studyItems, state, now), [state, now]);
     const week = Math.max(1, Math.floor((dayNumber(today) - dayNumber(state.plan.start)) / 7) + 1);
@@ -122,19 +124,33 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
         setNow(time);
     }} />{storageError && <p role="alert">Your browser could not save progress. Keep this page open and export a backup from the plan.</p>}</main>;
 
+    const partners = <PartnerExchange state={state} items={studyItems} />;
     return <main className="study" lang="en">
-        <header className="study-hero">
-            <div><span className="study-eyebrow">YOUR HSK 3.0 STUDY PATH</span><h1>Small steps. Lasting Chinese.</h1><p>Prepare for <strong>{levelLabel(state.plan.level)}</strong>, including every level below it.</p></div>
-            <div className="study-countdown"><strong>{Math.max(0, stats.daysLeft)}</strong><span>{stats.daysLeft < 0 ? 'days left · update your exam date' : 'days until your goal'}</span><small>{formatDate(state.plan.exam)}</small></div>
-        </header>
-        <PartnerExchange state={state} items={studyItems} />
         {storageError && <p className="study-notice" role="alert">Progress could not be saved in this browser. Export a backup before closing this page.</p>}
-        <div className="study-row study-plan-bar"><span>{state.plan.minutes} min / study day · {state.plan.daysPerWeek} days / week · Week {week}</span><button onClick={() => { setDraft(state.plan); setEditing(!editing); }} aria-expanded={editing}>{editing ? 'Close settings' : 'Edit study plan'}</button></div>
+        {partnerFirst && partners}
+        <section className="study-panel study-today" aria-labelledby="study-today-title">
+            <div className="study-row study-today-top">
+                <span className="study-eyebrow">TODAY · {formatDate(today)} · WEEK {week}</span>
+                <button className="study-quiet" onClick={() => { setDraft(state.plan); setEditing(!editing); }} aria-expanded={editing}>{editing ? 'Close plan settings' : 'Edit plan'}</button>
+            </div>
+            <h1 id="study-today-title">{queue.length ? 'Recall first. Then put it to use.' : 'Recall done for now'}</h1>
+            <p className="study-today-sub">{stats.due ? `${stats.due} due review${stats.due === 1 ? '' : 's'}` : 'No reviews due'}{stats.newLimit > 0 ? ` · up to ${stats.newLimit} new items` : ''} · about {Math.ceil(state.plan.minutes / 2)} min, then the skill tasks below</p>
+            <button className="study-primary study-start" disabled={!queue.length} onClick={() => setSession(queue)}>{queue.length ? `Start focused practice · ${queue.length} items` : 'Reviews complete for now'}</button>
+            {!queue.length && <p className="study-muted" role="status">New items are capped by today’s budget. Continue the skill tasks below, or return when your next review is due.</p>}
+            {stats.requiredNew > stats.capacity && <div className="study-notice"><strong>Your current pace needs adjusting.</strong> Covering the unseen items before the final four review weeks needs about {stats.requiredNew} new items per study day. Today’s estimated capacity is {stats.capacity}, after due reviews. Increase study time, move the date, or lower the target; the plan keeps the daily load capped.</div>}
+            {stats.daysLeft <= 28 && <p className="study-notice">Final review window: prioritize errors, timed work and official sample papers. Any unfinished syllabus coverage is still shown below.</p>}
+            <dl className="study-stats">
+                <div><dt>{stats.daysLeft < 0 ? 'goal date passed · edit plan' : `days to ${levelLabel(state.plan.level)} · ${formatDate(state.plan.exam)}`}</dt><dd>{Math.max(0, stats.daysLeft)}</dd></div>
+                <div><dt>practiced today</dt><dd>{stats.reviewedToday}</dd></div>
+                <div><dt>introduced</dt><dd>{stats.seen.toLocaleString()}<small> / {stats.core.length.toLocaleString()}</small></dd></div>
+                <div><dt>retained across days</dt><dd>{stats.retained.toLocaleString()}</dd></div>
+            </dl>
+        </section>
         {editing && <form className="study-panel study-settings" onSubmit={e => {
             e.preventDefault();
             setState(s => ({ ...s, plan: draft })); setEditing(false); setSourceLevel(0);
         }}>
-            <h2>Make the plan yours</h2><p>Your lower-level knowledge is checked through practice. Changing your goal keeps all review history.</p>
+            <h2>Make the plan yours</h2><p>Your plan covers the target level and every level below it. Lower-level knowledge is checked through practice. Changing your goal keeps all review history.</p>
             <div className="study-fields">
                 <label>Target level<select value={draft.level} onChange={e => setDraft({ ...draft, level: Number(e.target.value) as StudyLevel })}>{bands.map(l => <option key={l} value={l}>{levelLabel(l)} · cumulative</option>)}</select></label>
                 <label>Exam / goal date<input type="date" required min={dateKey(new Date(now + 86400000))} value={draft.exam} onChange={e => setDraft({ ...draft, exam: e.target.value })} /></label>
@@ -145,41 +161,9 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
             <div className="study-actions"><button className="study-primary" type="submit">Save plan</button><button type="button" onClick={() => setDraft({ ...draft, exam: defaultPlan(new Date(now)).exam })}>Set date six months from today</button></div>
         </form>}
 
-        <div className="study-metrics">
-            <div><strong>{stats.reviewedToday}</strong><span>items practiced today</span></div>
-            <div><strong>{stats.due}</strong><span>reviews due now</span></div>
-            <div><strong>{stats.seen.toLocaleString()} / {stats.core.length.toLocaleString()}</strong><span>syllabus items introduced</span></div>
-            <div><strong>{stats.retained.toLocaleString()}</strong><span>retained across days</span></div>
-        </div>
-        <div className="study-columns">
-            <section className="study-panel study-today">
-                <span className="study-eyebrow">TODAY · {formatDate(today)}</span><h2>Recall first. Then put it to use.</h2>
-                <p>Start with {Math.min(stats.due, state.plan.minutes)} due reviews{stats.newLimit > 0 ? `, then up to ${stats.newLimit} new items` : ''}. Mix vocabulary, reading characters and handwriting. On rest days, a brief due-review session keeps the gaps manageable.</p>
-                <button className="study-primary" disabled={!queue.length} onClick={() => setSession(queue)}>{queue.length ? `Start focused practice · ${queue.length} items` : 'Reviews complete for now'}</button>
-                {!queue.length && <p className="study-muted" role="status">New items are capped by today’s budget. Continue the skill tasks below, or return when your next review is due.</p>}
-                <p className="study-muted">About {Math.ceil(state.plan.minutes / 2)} minutes for recall; the rest for grammar and communication. This is a planning estimate, not a time guarantee.</p>
-                {stats.requiredNew > stats.capacity && <div className="study-notice"><strong>Your current pace needs adjusting.</strong> Covering the unseen items before the final four review weeks needs about {stats.requiredNew} new items per study day. Today’s estimated capacity is {stats.capacity}, after due reviews. Increase study time, move the date, or lower the target; the plan keeps the daily load capped.</div>}
-                {stats.daysLeft <= 28 && <p className="study-notice">Final review window: prioritize errors, timed work and official sample papers. Any unfinished syllabus coverage is still shown above.</p>}
-            </section>
-            <section className="study-panel">
-                <span className="study-eyebrow">CUMULATIVE COVERAGE</span><h2>Build every layer</h2>
-                {bands.filter(l => l <= state.plan.level).map(l => {
-                    const items = stats.core.filter(i => i.level === l);
-                    const retained = items.filter(i => isRetained(state.reviews[i.id])).length;
-                    const placed = items.filter(i => state.reviews[i.id]?.placed).length;
-                    const unseen = items.filter(i => !state.reviews[i.id]).length;
-                    const words = items.filter(i => i.kind === 'vocabulary').length;
-                    return <div className="study-level" key={l}><div className="study-row"><strong>{levelLabel(l)}</strong><span>{retained} / {items.length} retained</span></div><progress aria-label={`${levelLabel(l)} retained items`} max={items.length} value={retained} /><small>{words.toLocaleString()} vocabulary entries + {items.length - words} character objectives{placed > 0 && ` · ${placed.toLocaleString()} placed, awaiting first review`}</small>
-                        {unseen >= PLACEMENT_MIN_UNSEEN && <button className="study-test-out" onClick={() => startCheck(l)}>Test out of {levelLabel(l)} · {PLACEMENT_SAMPLE} items</button>}</div>;
-                })}
-                <details><summary>How testing out works</summary><p>A level check is a random sample of {PLACEMENT_SAMPLE} new items from one level, mixing words, reading characters and handwriting. Recall {placementPassMark(PLACEMENT_SAMPLE)} or more and the rest of the level skips its introduction sessions. It is not marked as known: each item comes back once as a review, spread over the following weeks ({placementPerDay(state.plan)} a day at your current study time). Any item you miss goes back into normal learning. Below the pass mark, nothing is skipped. Items you recalled are scheduled, and you can take a fresh check later.</p></details>
-                <p className="study-muted">“Retained” means at least three successful recall days and a review interval of seven days or more. It is a learning indicator, not an exam score. Word and character objectives are counted separately.</p>
-            </section>
-        </div>
-
         <section className="study-panel">
             <div className="study-row"><div><span className="study-eyebrow">WEEK {week} · {lesson.title.toUpperCase()}</span><h2>Use Chinese for {topic}</h2></div><SourceLink page={lesson.taskPage}>Syllabus tasks · p. {lesson.taskPage} ↗</SourceLink></div>
-            <p>These are app-authored practice routines aligned to the syllabus. Use your course audio, graded texts, or a study partner for the source material. Rotate materials and consult the full syllabus below.</p>
+            <p className="study-muted">App-authored routines aligned to the syllabus. Use your course audio, graded texts, or a study partner for the source material.</p>
             <div className="study-missions">
                 {(['listening', 'speaking', 'reading', 'writing'] as const).map(skill => <article key={skill} className="study-mission">
                     <span className="study-eyebrow">{skill} · ~{skillMinutes} MIN</span><p>{lesson[skill]}</p>
@@ -194,6 +178,21 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
                 {grammarAnswer && <div className="study-feedback"><strong lang="zh">{grammar.answer}</strong><p>{grammar.pinyin}</p><p>Compare word order and the connection between ideas. Say a new personal example without looking; check it with a teacher or course model.</p><label className="study-check"><input type="checkbox" checked={completed.includes(`grammar-${grammarLevel}`)} onChange={() => toggleActivity(`grammar-${grammarLevel}`)} /> Recalled, compared and made my own example</label></div>}
                 <p><SourceLink page={grammar.page}>Grammar syllabus · p. {grammar.page} ↗</SourceLink> · One starter pattern; use the full grammar checklist below for the complete level.</p>
             </div>
+        </section>
+
+        <section className="study-panel study-coverage">
+            <span className="study-eyebrow">CUMULATIVE COVERAGE</span><h2>Build every layer</h2>
+            <div className="study-levels">{bands.filter(l => l <= state.plan.level).map(l => {
+                const items = stats.core.filter(i => i.level === l);
+                const retained = items.filter(i => isRetained(state.reviews[i.id])).length;
+                const placed = items.filter(i => state.reviews[i.id]?.placed).length;
+                const unseen = items.filter(i => !state.reviews[i.id]).length;
+                const words = items.filter(i => i.kind === 'vocabulary').length;
+                return <div className="study-level" key={l}><div className="study-row"><strong>{levelLabel(l)}</strong><span>{retained} / {items.length} retained</span></div><progress aria-label={`${levelLabel(l)} retained items`} max={items.length} value={retained} /><small>{words.toLocaleString()} vocabulary entries + {items.length - words} character objectives{placed > 0 && ` · ${placed.toLocaleString()} placed, awaiting first review`}</small>
+                    {unseen >= PLACEMENT_MIN_UNSEEN && <button className="study-test-out" onClick={() => startCheck(l)}>Test out of {levelLabel(l)} · {PLACEMENT_SAMPLE} items</button>}</div>;
+            })}</div>
+            <details><summary>How testing out works</summary><p>A level check is a random sample of {PLACEMENT_SAMPLE} new items from one level, mixing words, reading characters and handwriting. Recall {placementPassMark(PLACEMENT_SAMPLE)} or more and the rest of the level skips its introduction sessions. It is not marked as known: each item comes back once as a review, spread over the following weeks ({placementPerDay(state.plan)} a day at your current study time). Any item you miss goes back into normal learning. Below the pass mark, nothing is skipped. Items you recalled are scheduled, and you can take a fresh check later.</p></details>
+            <p className="study-muted">“Retained” means at least three successful recall days and a review interval of seven days or more. It is a learning indicator, not an exam score. Word and character objectives are counted separately.</p>
         </section>
 
         <section className="study-panel">
@@ -216,6 +215,7 @@ export function StudyPlan({ data: { studyItems, syllabus } }: { data: StudyData 
             </>}
         </section>}
 
+        {!partnerFirst && partners}
         <section className="study-panel">
             <span className="study-eyebrow">THE ACTUAL SYLLABUS</span><h2>Know what you’re working towards</h2>
             <p>Extracted from your <SourceLink page={1}>HSK 考试大纲 PDF ↗</SourceLink> · published {syllabus.source.published} · implementation date printed on cover: {syllabus.source.effective}. Page references use the printed page numbers.</p>

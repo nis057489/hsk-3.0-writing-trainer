@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 async function ready(page: import('@playwright/test').Page) {
     await page.goto('./');
-    await expect(page.getByRole('heading', { name: 'Small steps. Lasting Chinese.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Start focused practice/ })).toBeVisible();
 }
 async function gradeOne(page: import('@playwright/test').Page) {
     await page.getByRole('button', { name: /Start focused practice/ }).click();
@@ -90,7 +90,7 @@ test('offline installs include both lazy workspaces and preserve unrelated cache
     await expect(page.getByText('Ready for offline study', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => caches.has('another-app-cache'))).toBe(true);
     await context.setOffline(true); await page.reload();
-    await expect(page.getByRole('heading', { name: 'Small steps. Lasting Chinese.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Start focused practice/ })).toBeVisible();
     await gradeOne(page);
     await page.getByRole('button', { name: 'Free practice', exact: true }).click();
     await expect(page.locator('.practice-container')).toBeVisible();
@@ -135,7 +135,7 @@ test('syllabus search shows learner meanings and distinguishes polyphonic words'
         const row = table.getByRole('row').filter({ has: page.getByText(word, { exact: true }) });
         await expect(row).toContainText(expected);
     }
-    await page.getByRole('button', { name: 'Edit study plan' }).click();
+    await page.getByRole('button', { name: 'Edit plan' }).click();
     await page.getByLabel('Target level').selectOption('4');
     await page.getByRole('button', { name: 'Save plan', exact: true }).click();
     await search.fill('干');
@@ -170,6 +170,8 @@ test('modern collections support contextual recall, persistent reviews and HSK i
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.modern.v1')!));
     expect(saved.reviews['modern-prompt'].grade).toBe('good');
     expect(await page.evaluate(() => ({ study: localStorage.getItem('hsk3.study.v1'), partners: localStorage.getItem('hsk3.partner.snapshots') }))).toEqual(before);
+    // The focused session hides app chrome until it is closed.
+    await session.getByRole('button', { name: 'Explore the collections' }).click();
     await expect(page.getByText('Ready for offline study', { exact: true })).toBeVisible();
     await context.setOffline(true);
     await page.reload();
@@ -250,4 +252,20 @@ test('app settings open from every workspace, keep older saved preferences and r
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('prefs.state')!));
     expect(saved).toMatchObject({ selectedLevels: ['new-2', 'new-3'], brushType: 'fountain', gridStyle: 'none', leftHanded: true });
     expect(errors).toEqual([]);
+});
+
+test('focused sessions hide app chrome and grade from the keyboard', async ({ page }) => {
+    await ready(page);
+    await page.getByRole('button', { name: /Start focused practice/ }).click();
+    await expect(page.locator('.workspace-nav')).toBeHidden();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: /^Good/ })).toBeVisible();
+    await page.keyboard.press('3');
+    await expect(page.getByRole('button', { name: 'Reveal & check' })).toBeFocused();
+    await page.getByLabel('Your recall (optional)').fill('1');
+    await expect(page.getByRole('button', { name: /^Good/ })).toHaveCount(0);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hsk3.study.v1')!));
+    expect(Object.values(saved.reviews).map(r => (r as { grade: string }).grade)).toEqual(['good']);
+    await page.getByRole('button', { name: 'Back to plan' }).click();
+    await expect(page.locator('.workspace-nav')).toBeVisible();
 });

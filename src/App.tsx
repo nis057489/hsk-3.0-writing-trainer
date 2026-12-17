@@ -1,9 +1,10 @@
-import { Component, lazy, Suspense, useEffect, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppearanceProvider } from './lib/appearance';
 import { PreferencesProvider } from './lib/preferences';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { loadVocabulary } from './lib/vocabulary';
+import { SettingsOpener } from './lib/settingsOpener';
 
 const Study = lazy(async () => {
     const [{ StudyPlan }, { loadStudyData }] = await Promise.all([import('./components/StudyPlan'), import('./lib/studyData')]);
@@ -35,6 +36,7 @@ function Workspace() {
         navigator.serviceWorker?.addEventListener('controllerchange', ready);
         return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); navigator.serviceWorker?.removeEventListener('controllerchange', ready); };
     }, []);
+    const openSettings = useCallback(() => setSettingsOpen(true), []);
     function navigate(next: typeof workspace) {
         setWorkspace(next);
         document.querySelector('.app')?.scrollTo({ top: 0 });
@@ -48,15 +50,15 @@ function Workspace() {
                 <button aria-pressed={workspace === 'practice'} onClick={() => navigate('practice')}>Free practice</button>
                 <button aria-pressed={workspace === 'modern'} onClick={() => navigate('modern')}>Modern Chinese</button>
             </div>
-            <button className="settings-button" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><span aria-hidden="true">⚙</span> Settings</button>
+            <button className="settings-button" aria-haspopup="dialog" onClick={openSettings}><span aria-hidden="true">⚙</span><span className="settings-label"> Settings</span></button>
         </nav>
         <SettingsDrawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
         <p className="connection-status" role="status">{!online ? 'You’re offline · saved study is available on this device' : offlineReady ? 'Ready for offline study' : import.meta.env.PROD ? 'Preparing offline study…' : 'Local development preview'}</p>
-        <div id="workspace" tabIndex={-1}>
+        <div id="workspace" tabIndex={-1}><SettingsOpener.Provider value={openSettings}>
             <WorkspaceBoundary key={workspace}><Suspense fallback={<section className="study-panel" role="status">Loading your {workspace === 'study' ? 'syllabus and study plan' : workspace === 'modern' ? 'modern Chinese collections' : 'writing workspace'}…</section>}>
                 {workspace === 'study' ? <Study /> : workspace === 'modern' ? <Modern /> : <Practice />}
             </Suspense></WorkspaceBoundary>
-        </div>
+        </SettingsOpener.Provider></div>
     </div>;
 }
 export default function App() { return <AppearanceProvider><PreferencesProvider><Workspace /></PreferencesProvider></AppearanceProvider>; }

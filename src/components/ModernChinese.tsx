@@ -5,6 +5,7 @@ import { buildModernSession, loadModern, modernAllowance, MODERN_KEY } from '../
 import { isRetained, normalizeSearch, scheduleRecall } from '../lib/study';
 import { readStorage, writeStorage } from '../lib/storage';
 import type { Grade } from '../lib/types';
+import { SessionShell } from './SessionShell';
 
 function WordContext({ word }: { word: ModernWord }) {
     return <div className="modern-context">
@@ -29,34 +30,26 @@ function ModernSession({ words, onGrade, onClose }: { words: ModernWord[]; onGra
         if (value === 'good' || value === 'easy') setRecalled(count => count + 1);
         setIndex(i => i + 1); setRevealed(false); setAnswer('');
     }
-    return <section className="study-panel study-session modern-session" aria-label="Modern Chinese session">
-        <div className="study-row"><span className="study-eyebrow">A LITTLE CHINESE FOR YOUR WORLD</span><button onClick={onClose}>Back to collections</button></div>
+    return <SessionShell label="Modern Chinese session" exitLabel="Back to collections" onExit={onClose} done={index} total={words.length} cardKey={word?.id || 'done'}
+        meta={word && <>{modernTopics.find(t => t.id === word.topic)?.label} · {word.register}</>}
+        revealed={revealed} onReveal={() => setRevealed(true)} onGrade={grade}
+        hint={<>Make one sentence about your own life. Grade your <strong>first recall</strong>, before you saw the answer.</>}
+        gradeNotes={{ again: 'New or missed · 10 min' }}
+        finish={word ? undefined : { label: 'Explore the collections', onClick: onClose }}>
         {word ? <>
-            <p>{index + 1} of {words.length} · {modernTopics.find(t => t.id === word.topic)?.label} · {word.register}</p>
-            <h1>Say it. Explain it. Make it yours.</h1>
-            <p>Recall the pronunciation and meaning before checking.</p>
+            <h2 className="session-task">Recall the pronunciation and meaning</h2>
             <div className="study-hanzi modern-prompt" lang="zh">{word.hanzi}</div>
-            <label className="study-answer">Your recall (optional)<textarea value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Say it aloud, or type your answer here." /></label>
-            {!revealed ? <button className="study-primary" onClick={() => setRevealed(true)}>Reveal & check</button> : <>
-                <div className="study-feedback" aria-live="polite">
-                    <p className="study-pinyin">{word.pinyin}</p><p><strong>{word.meaning}</strong></p>
-                    <WordContext word={word} />
-                </div>
-                <p>Now make one sentence about your own life. Grade your <strong>first recall</strong>, before you saw the answer.</p>
-                <div className="study-grades">
-                    <button onClick={() => grade('again')}>Again<small>New or missed · 10 min</small></button>
-                    <button onClick={() => grade('hard')}>Hard<small>Hesitant · 1 day</small></button>
-                    <button onClick={() => grade('good')}>Good<small>Correct, unaided</small></button>
-                    <button onClick={() => grade('easy')}>Easy<small>Immediate recall</small></button>
-                </div>
-            </>}
-        </> : <div aria-live="polite">
+            {revealed ? <div className="session-reveal" aria-live="polite">
+                <p className="study-pinyin">{word.pinyin}</p><p className="session-meaning"><strong>{word.meaning}</strong></p>
+                {answer && <p className="session-yours">You wrote: {answer}</p>}
+                <WordContext word={word} />
+            </div> : <input className="session-notes" aria-label="Your recall (optional)" value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Say it aloud, or type it (optional)" autoComplete="off" />}
+        </> : <div aria-live="polite" className="session-summary">
             <span className="study-eyebrow">SESSION COMPLETE</span><h1>{recalled} / {words.length} recalled without help</h1>
             <p>Your next reviews are scheduled. Send your study partner a sentence using one of today’s words and ask them a question with it.</p>
             {mistakes.length > 0 && <><h2>One more look before you go</h2><p>Explain what confused you. These words return for a recall check in 10 minutes.</p><ul>{mistakes.map(item => <li key={item.id}><span lang="zh">{item.hanzi}</span> · {item.pinyin} · {item.meaning}</li>)}</ul></>}
-            <button className="study-primary" onClick={onClose}>Explore the collections</button>
         </div>}
-    </section>;
+    </SessionShell>;
 }
 
 export default function ModernChinese() {
