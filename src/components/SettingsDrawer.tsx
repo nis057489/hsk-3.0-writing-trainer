@@ -1,80 +1,58 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Drawer } from './Drawer';
-import { DrawerHelp } from './drawer/DrawerHelp';
-import { DrawerTips } from './drawer/DrawerTips';
-import { DrawerLicenses } from './drawer/DrawerLicenses';
 import { useAppearance } from '../lib/appearance';
 import type { ThemeChoice } from '../lib/appearance';
-import { usePreferences } from '../lib/preferences';
-import type { BrushType, FontChoice, GridStyleChoice, PadSizeChoice } from '../lib/preferences';
-import { setMeaningTranslationsOptIn } from '../lib/meaningTranslations';
+import { useLearner } from '../lib/store';
+import { LEVELS, levelLabel } from '../lib/curriculum';
+import type { Level } from '../lib/curriculum';
+import { MINUTES } from '../lib/learner';
+import type { Minutes, Settings } from '../lib/learner';
 
-const LANGUAGES = [
-    ['en', 'English'], ['zh', '中文'], ['zh-Hant', '繁體中文'], ['es', 'Español'], ['fr', 'Français'], ['vi', 'Tiếng Việt'],
-    ['fil', 'Filipino'], ['ko', '한국어'], ['ar', 'العربية'], ['ru', 'Русский'], ['tr', 'Türkçe'], ['hi', 'हिन्दी'], ['fa', 'فارسی'],
-    ['pt', 'Português'], ['de', 'Deutsch'], ['it', 'Italiano'], ['ja', '日本語'], ['id', 'Bahasa Indonesia'], ['ms', 'Bahasa Melayu'],
-    ['th', 'ไทย'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['uk', 'Українська'], ['sv', 'Svenska'], ['he', 'עברית'], ['bn', 'বাংলা'],
-    ['ur', 'اردو'], ['ug', 'ئۇيغۇرچە'], ['mn', 'Монгол'], ['bo', 'བོད་ཡིག'],
-];
-const INKS = [['#161718', 'colors.ink'], ['#A63D40', 'colors.maroon'], ['#2B7A41', 'colors.jade'], ['#446CCF', 'colors.hanBlue']];
-
-type View = 'menu' | 'help' | 'tips' | 'licenses';
-
-/** App-wide settings: appearance, every handwriting pad, and help. Workspace options live in each workspace. */
+const base = import.meta.env.BASE_URL;
 export function SettingsDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-    const { t, i18n } = useTranslation();
     const { theme, setTheme } = useAppearance();
-    const prefs = usePreferences();
-    const [view, setView] = useState<View>('menu');
+    const { state, update } = useLearner();
+    const [view, setView] = useState<'menu' | 'help' | 'credits'>('menu');
+    const set = (patch: Partial<Settings>) => update(s => ({ ...s, settings: { ...s.settings, ...patch } }));
     const close = () => { onClose(); setView('menu'); };
-    const titles: Record<View, string> = { menu: t('settings.title'), help: t('app.strokeGuide'), tips: t('app.deviceTips'), licenses: t('app.licenses') };
-    const select = <T extends string>(label: string, value: T, set: (v: T) => void, options: [T, string][]) =>
-        <label className="settings-field"><span>{label}</span>
-            <select value={value} onChange={e => set(e.target.value as T)}>{options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}</select>
-        </label>;
-    const check = (label: string, checked: boolean, set: (v: boolean) => void) =>
-        <label className="settings-check"><input type="checkbox" checked={checked} onChange={e => set(e.target.checked)} />{label}</label>;
-    const fonts: [FontChoice, string][] = [['handwritten', t('options.traceFontHandwritten')], ['kai', t('options.traceFontKai')], ['yshi', t('options.traceFontYShi')], ['system', t('options.traceFontSystem')]];
-
-    return <Drawer isOpen={isOpen} onClose={close} title={titles[view]}>
-        {view === 'help' && <DrawerHelp onBack={() => setView('menu')} />}
-        {view === 'tips' && <DrawerTips onBack={() => setView('menu')} />}
-        {view === 'licenses' && <DrawerLicenses onBack={() => setView('menu')} />}
-        {view === 'menu' && <>
-            <section className="filter-section settings-section">
-                <h3>{t('settings.appearance')}</h3>
-                {select(t('options.theme'), theme, setTheme, [['system', t('options.themeSystem')], ['light', t('options.themeLight')], ['dark', t('options.themeDark')], ['contrast', t('options.themeContrast')]] as [ThemeChoice, string][])}
-                {select(t('options.language'), prefs.language || i18n.resolvedLanguage || 'en', (v: string) => {
-                    // Only download optional meaning translations after the user explicitly chooses a language.
-                    setMeaningTranslationsOptIn();
-                    prefs.setPref('language', v);
-                }, LANGUAGES as [string, string][])}
-                <p className="settings-note">{t('settings.languageNote')}</p>
-            </section>
-            <section className="filter-section settings-section">
-                <h3>{t('settings.handwriting')}</h3>
-                <p className="settings-note">{t('settings.handwritingNote')}</p>
-                {select(t('options.brushType'), prefs.brushType, v => prefs.setPref('brushType', v), [['pencil', t('options.brushPencil')], ['fountain', t('options.brushFountain')], ['brush', t('options.brushCalligraphy')]] as [BrushType, string][])}
-                <div className="settings-field"><span>{t('options.strokeColor')}</span>
-                    <div className="settings-inks">
-                        {INKS.map(([color, key]) => <button key={color} className="settings-ink" style={{ backgroundColor: color }} aria-pressed={prefs.strokeColor === color} aria-label={t(key)} title={t(key)} onClick={() => prefs.setPref('strokeColor', color)} />)}
-                        <label className="settings-ink settings-ink-custom" title={t('colors.custom')}><span className="sr-only">{t('colors.custom')}</span><input type="color" value={prefs.strokeColor} onChange={e => prefs.setPref('strokeColor', e.target.value)} /></label>
-                    </div>
-                </div>
-                {select(t('options.padSize'), prefs.padSizeChoice, v => prefs.setPref('padSizeChoice', v), [['xs', t('options.padSizeXs')], ['small', t('options.padSizeSmall')], ['medium', t('options.padSizeMedium')], ['large', t('options.padSizeLarge')]] as [PadSizeChoice, string][])}
-                {select(t('options.traceFont'), prefs.traceFont, v => prefs.setPref('traceFont', v), fonts)}
-                {select(t('options.gridStyle'), prefs.gridStyle, v => prefs.setPref('gridStyle', v), [['rice', t('options.gridStyleRice')], ['field', t('options.gridStyleField')], ['none', t('options.gridStyleNone')]] as [GridStyleChoice, string][])}
-                {check(t('options.gridVerticalShift'), prefs.gridVerticalShift, v => prefs.setPref('gridVerticalShift', v))}
-                {check(t('options.hoverIndicator'), prefs.showHoverIndicator, v => prefs.setPref('showHoverIndicator', v))}
-                {check(t('layout.leftHanded'), prefs.leftHanded, v => prefs.setPref('leftHanded', v))}
-            </section>
-            <section className="filter-section settings-section">
-                <h3>{t('help.title')}</h3>
-                <button className="settings-link" onClick={() => setView('help')}><span>{t('help.stroke')}</span><span aria-hidden="true">→</span></button>
-                <button className="settings-link" onClick={() => setView('tips')}><span>{t('help.tips')}</span><span aria-hidden="true">→</span></button>
-                <button className="settings-link" onClick={() => setView('licenses')}><span>{t('app.licenses')}</span><span aria-hidden="true">→</span></button>
-            </section>
-        </>}
+    return <Drawer isOpen={isOpen} onClose={close} title={view === 'help' ? 'How it works' : view === 'credits' ? 'Credits and licences' : 'Settings'}>
+        {view === 'menu' ? <div className="settings">
+            <label className="field">Goal<select value={state.settings.level} onChange={e => set({ level: Number(e.target.value) as Level })}>{LEVELS.map(l => <option key={l} value={l}>{levelLabel(l)} (includes all lower levels)</option>)}</select></label>
+            <label className="field">Daily time<select value={state.settings.minutes} onChange={e => set({ minutes: Number(e.target.value) as Minutes })}>{MINUTES.map(m => <option key={m} value={m}>{m} minutes</option>)}</select></label>
+            <label className="check"><input type="checkbox" checked={state.settings.writeAll} onChange={e => set({ writeAll: e.target.checked })} /> Also learn to write reading-only characters</label>
+            <p className="note">The syllabus requires handwriting only for its handwriting list. Other characters are taught for reading.</p>
+            <label className="field">Writing grid<select value={state.settings.grid} onChange={e => set({ grid: e.target.value as 'mi' | 'tian' })}><option value="mi">米字格 (with diagonals)</option><option value="tian">田字格 (cross only)</option></select></label>
+            <label className="check"><input type="checkbox" checked={state.settings.fonts} onChange={e => set({ fonts: e.target.checked })} /> Vary fonts in reviews of known characters</label>
+            <label className="field">Theme<select value={theme} onChange={e => setTheme(e.target.value as ThemeChoice)}><option value="system">Match device</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+            <button type="button" className="menu-link" onClick={() => setView('help')}>How it works <span aria-hidden="true">›</span></button>
+            <button type="button" className="menu-link" onClick={() => setView('credits')}>Credits and licences <span aria-hidden="true">›</span></button>
+        </div> : <div className="drawer-text">
+            <button type="button" className="link" onClick={() => setView('menu')}>← Settings</button>
+            {view === 'help' ? <>
+                <h3>Teach first, then test</h3>
+                <p>A new character is introduced (meaning, sound, parts, words), its stroke order is shown, and then you write it with less and less help: guided tracing, tracing, copying, and finally from memory. If you trace accurately, guided steps are skipped. If you already know a character, say so and you will be checked instead.</p>
+                <h3>Separate skills</h3>
+                <p>Recognition, pronunciation, handwriting and words each have their own review schedule (FSRS). A forgotten item returns within minutes; one you recall returns after a growing interval. Tracing never counts as handwriting; only writing from memory on a later day does.</p>
+                <h3>Writing</h3>
+                <p>Write with a finger, mouse or stylus. Each stroke is checked for order, direction and position with tolerance for natural handwriting. A wrong stroke gets a specific correction; the dot and arrow show where to start.</p>
+                <h3>Daily practice</h3>
+                <p>Pick 10, 20, 30 or 45 minutes. Today’s practice puts due reviews first, then repairs weak characters, then teaches new ones. If reviews pile up or accuracy drops, fewer new characters are added.</p>
+            </> : <>
+                <h3>Official syllabus</h3>
+                <p>Levels, character lists and vocabulary come from the HSK 考试大纲 (2025, effective July 2026) supplied with this project. The 2021 proposed standard and HSK 2.0 levels in the legacy word list are not used.</p>
+                <h3>Hanzi Writer</h3>
+                <p>Stroke animation and quizzes by Hanzi Writer, © David Chanin, MIT License.</p>
+                <h3>Stroke data</h3>
+                <p>hanzi-writer-data, derived from Make Me a Hanzi graphics, derived from Arphic PL KaitiM GB and Arphic PL UKai. <a href={`${base}licenses/ARPHICPL.TXT`} target="_blank" rel="noreferrer">Arphic Public License</a>.</p>
+                <h3>Character decomposition</h3>
+                <p>Make Me a Hanzi dictionary data (derived from Unihan and CJKlib), <a href={`${base}licenses/LGPL-3.0.txt`} target="_blank" rel="noreferrer">GNU LGPL v3</a> (with the <a href={`${base}licenses/GPL-3.0.txt`} target="_blank" rel="noreferrer">GNU GPL v3</a>); <a href={`${base}licenses/makemeahanzi-COPYING.txt`} target="_blank" rel="noreferrer">notice</a>. Unmodified source: data-sources/makemeahanzi in this project’s repository.</p>
+                <h3>Word glosses</h3>
+                <p>complete-hsk-vocabulary by drkameleon, with English meanings from CC-CEDICT (CC BY-SA 4.0), plus learner glosses written for this project.</p>
+                <h3>Fonts</h3>
+                <p>Ma Shan Zheng (SIL Open Font License 1.1) and YShi-Written by Steve-Yuu, used for recognition practice in varied styles.</p>
+                <h3>This app</h3>
+                <p>© 2025 The HSK Writing Trainer Authors and Yanis Zafirópulos. MIT License.</p>
+            </>}
+        </div>}
     </Drawer>;
 }

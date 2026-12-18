@@ -14,9 +14,10 @@ function offlineAssets(): Plugin {
     apply: 'build',
     configResolved(config) { root = config.root; output = resolve(root, config.build.outDir); },
     generateBundle(_, bundle) {
-      // Cache lazy workspaces and JSON data as well as the entry bundle. Fonts and
-      // the optional 5 MB PDF remain available on demand rather than at install.
-      files = Object.keys(bundle).filter(file => /\.(?:js|css|json)$/.test(file) && file.startsWith('assets/')).sort();
+      // Precache code, the character index and the stroke groups for levels 1–3.
+      // Higher-level stroke groups are cached when first fetched; the app
+      // prefetches them up to the learner's goal, so they also work offline.
+      files = Object.keys(bundle).filter(file => /\.(?:js|css|json)$/.test(file) && file.startsWith('assets/') && !/strokes-[4-7]-/.test(file)).sort();
     },
     closeBundle() {
       const worker = readFileSync(resolve(root, 'public/sw.js'), 'utf8');

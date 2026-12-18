@@ -7,28 +7,27 @@
         "dev": "vite --host 0.0.0.0 --port 5173",
         "build": "tsc -b && vite build",
         "preview": "vite preview --host 0.0.0.0 --port 5173",
+        "test": "node --experimental-strip-types --test tests/*.test.mjs",
+        "test:browser": "playwright test",
+        "check": "npm test && npm run vocab:validate && npm run hanzi:check && npm run build",
+        "hanzi:build": "node scripts/hanzi.mjs",
+        "hanzi:check": "node scripts/hanzi.mjs --check",
         "vocab:build": "node src/data/convert.cjs",
         "vocab:validate": "node src/data/convert.cjs --check",
-        "freq:build": "node scripts/frequency.mjs",
-        "meanings:init": "node scripts/meanings.mjs init",
-        "meanings:validate": "node scripts/meanings.mjs validate",
-        "test": "node --experimental-strip-types --test tests/*.test.mjs",
-        "syllabus:build": "python3 scripts/syllabus.py",
-        "check": "npm test && npm run vocab:validate && npm run meanings:validate && npm run build",
-        "test:browser": "playwright test"
+        "syllabus:build": "python3 scripts/syllabus.py"
     },
     "dependencies": {
-        "i18next": "^27.2.12",
-        "i18next-browser-languagedetector": "^8.3.1",
+        "hanzi-writer": "^3.7.3",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
-        "react-i18next": "^18.0.3"
+        "ts-fsrs": "^5.4.2"
     },
     "devDependencies": {
         "@playwright/test": "^1.66.0",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
+        "hanzi-writer-data": "^2.0.1",
         "typescript": "^7.0.2",
         "vite": "^8.4.2"
     },

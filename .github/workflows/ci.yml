@@ -16,7 +16,7 @@ jobs:
                   cache: npm
             - run: npm ci
             - run: npm run vocab:validate
-            - run: npm run meanings:validate
+            - run: npm run hanzi:check
             - run: npm test
             - run: npm run build
             - run: npx playwright install --with-deps chromium

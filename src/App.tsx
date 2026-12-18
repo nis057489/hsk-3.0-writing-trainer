@@ -1,64 +1,75 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { Component, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppearanceProvider } from './lib/appearance';
-import { PreferencesProvider } from './lib/preferences';
+import { LearnerProvider, loadCurriculum, useLearner } from './lib/store';
+import type { Curriculum } from './lib/curriculum';
+import type { Step } from './lib/planner';
 import { SettingsDrawer } from './components/SettingsDrawer';
-import { loadVocabulary } from './lib/vocabulary';
-import { SettingsOpener } from './lib/settingsOpener';
+import { SessionStarter } from './components/common';
+import { Today } from './components/Today';
+import { Learn } from './components/Learn';
+import { Handwriting } from './components/Handwriting';
+import { Progress } from './components/Progress';
+import { Session } from './components/Session';
+import { CharacterPage } from './components/CharacterPage';
 
-const Study = lazy(async () => {
-    const [{ StudyPlan }, { loadStudyData }] = await Promise.all([import('./components/StudyPlan'), import('./lib/studyData')]);
-    const data = await loadStudyData();
-    return { default: () => <StudyPlan data={data} /> };
-});
-const Practice = lazy(async () => {
-    const [{ default: FreePractice }, cards] = await Promise.all([import('./FreePractice'), loadVocabulary()]);
-    return { default: () => <FreePractice cards={cards} /> };
-});
-const Modern = lazy(() => import('./components/ModernChinese'));
-class WorkspaceBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+type Section = 'today' | 'learn' | 'handwriting' | 'progress';
+const SECTIONS: Array<[Section, string, string]> = [['today', 'Today', '今'], ['learn', 'Learn', '学'], ['handwriting', 'Handwriting', '写'], ['progress', 'Progress', '进']];
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
     state = { failed: false };
     static getDerivedStateFromError() { return { failed: true }; }
     render() {
-        return this.state.failed ? <section className="study-panel" role="alert"><h1>This workspace couldn’t load</h1><p>Your saved study progress is still on this device. Reconnect if you’re offline, then reload to try again.</p><button onClick={() => window.location.reload()}>Reload app</button></section> : this.props.children;
+        return this.state.failed ? <section className="panel" role="alert"><h1>Something went wrong</h1><p>Your progress is saved on this device. Reload to continue.</p><button type="button" onClick={() => window.location.reload()}>Reload</button></section> : this.props.children;
     }
 }
-function Workspace() {
-    const [workspace, setWorkspace] = useState<'study' | 'practice' | 'modern'>('study');
+
+function Shell() {
+    const { cur } = useLearner();
+    const [section, setSection] = useState<Section>('today');
     const [settingsOpen, setSettingsOpen] = useState(false);
+    const [session, setSession] = useState<{ steps: Step[]; title: string; id: number } | null>(null);
+    const [char, setChar] = useState<string | null>(null);
     const [online, setOnline] = useState(navigator.onLine);
-    const [offlineReady, setOfflineReady] = useState(false);
     useEffect(() => {
         const update = () => setOnline(navigator.onLine);
-        const ready = () => setOfflineReady(!!navigator.serviceWorker?.controller);
-        update(); ready();
         window.addEventListener('online', update); window.addEventListener('offline', update);
-        navigator.serviceWorker?.addEventListener('controllerchange', ready);
-        return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); navigator.serviceWorker?.removeEventListener('controllerchange', ready); };
+        return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); };
     }, []);
-    const openSettings = useCallback(() => setSettingsOpen(true), []);
-    function navigate(next: typeof workspace) {
-        setWorkspace(next);
-        document.querySelector('.app')?.scrollTo({ top: 0 });
-    }
-    return <div className="app app--scroll">
-        <a className="skip-link" href="#workspace">Skip to study content</a>
-        <nav className="workspace-nav" aria-label="Workspace">
-            <a href="#workspace" className="workspace-brand" onClick={() => navigate('study')}>汉 <span>HSK study studio</span></a>
-            <div>
-                <button aria-pressed={workspace === 'study'} onClick={() => navigate('study')}>Study plan</button>
-                <button aria-pressed={workspace === 'practice'} onClick={() => navigate('practice')}>Free practice</button>
-                <button aria-pressed={workspace === 'modern'} onClick={() => navigate('modern')}>Modern Chinese</button>
+    const start = useCallback((steps: Step[], title: string) => { setSession({ steps, title, id: Date.now() }); window.scrollTo({ top: 0 }); }, []);
+    const openChar = useCallback((c: string) => { setChar(c); window.scrollTo({ top: 0 }); }, []);
+    const starter = useMemo(() => ({ start, openChar }), [start, openChar]);
+    const go = (s: Section) => { setSection(s); setChar(null); window.scrollTo({ top: 0 }); };
+    const info = char ? cur.byChar.get(char) : undefined;
+
+    return <SessionStarter.Provider value={starter}>
+        <div className={`app${session ? ' focus' : ''}`}>
+            <a className="skip-link" href="#main">Skip to content</a>
+            {!session && <header className="topbar">
+                <span className="brand" aria-hidden="true" lang="zh">汉</span>
+                <nav className="sections" aria-label="Sections">{SECTIONS.map(([id, label, mark]) => <button type="button" key={id} aria-current={section === id && !char ? 'page' : undefined} onClick={() => go(id)}><span aria-hidden="true" lang="zh">{mark}</span>{label}</button>)}</nav>
+                <button type="button" className="icon settings-button" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)} aria-label="Settings" title="Settings">⚙</button>
+            </header>}
+            {!online && !session && <p className="offline" role="status">Offline · your progress and downloaded characters still work</p>}
+            <SettingsDrawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+            <div id="main" tabIndex={-1}>
+                <Boundary key={session?.id ?? `${section}:${char ?? ''}`}>
+                    {session ? <Session key={session.id} steps={session.steps} title={session.title} onExit={() => { setSession(null); window.scrollTo({ top: 0 }); }} />
+                        : info ? <CharacterPage key={info.c} c={info} onClose={() => setChar(null)} />
+                            : section === 'today' ? <Today /> : section === 'learn' ? <Learn /> : section === 'handwriting' ? <Handwriting /> : <Progress />}
+                </Boundary>
             </div>
-            <button className="settings-button" aria-haspopup="dialog" onClick={openSettings}><span aria-hidden="true">⚙</span><span className="settings-label"> Settings</span></button>
-        </nav>
-        <SettingsDrawer isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-        <p className="connection-status" role="status">{!online ? 'You’re offline · saved study is available on this device' : offlineReady ? 'Ready for offline study' : import.meta.env.PROD ? 'Preparing offline study…' : 'Local development preview'}</p>
-        <div id="workspace" tabIndex={-1}><SettingsOpener.Provider value={openSettings}>
-            <WorkspaceBoundary key={workspace}><Suspense fallback={<section className="study-panel" role="status">Loading your {workspace === 'study' ? 'syllabus and study plan' : workspace === 'modern' ? 'modern Chinese collections' : 'writing workspace'}…</section>}>
-                {workspace === 'study' ? <Study /> : workspace === 'modern' ? <Modern /> : <Practice />}
-            </Suspense></WorkspaceBoundary>
-        </SettingsOpener.Provider></div>
-    </div>;
+        </div>
+    </SessionStarter.Provider>;
 }
-export default function App() { return <AppearanceProvider><PreferencesProvider><Workspace /></PreferencesProvider></AppearanceProvider>; }
+
+function Loader() {
+    const [cur, setCur] = useState<Curriculum | null>(null);
+    const [error, setError] = useState('');
+    useEffect(() => { loadCurriculum().then(setCur).catch(e => setError(e instanceof Error ? e.message : String(e))); }, []);
+    if (error) return <div className="app"><section className="panel" role="alert"><h1>Could not load the characters</h1><p>{error}</p><button type="button" onClick={() => window.location.reload()}>Reload</button></section></div>;
+    if (!cur) return <div className="app"><p className="loading" role="status">Loading characters…</p></div>;
+    return <LearnerProvider cur={cur}><Shell /></LearnerProvider>;
+}
+
+export default function App() { return <AppearanceProvider><Loader /></AppearanceProvider>; }
