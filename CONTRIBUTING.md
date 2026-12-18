@@ -26,41 +26,16 @@ Yes. Vite builds a static site you can host on GitHub Pages for free. Minimal st
 
 1) If serving from a subpath, set `base` in `vite.config.ts` (e.g., `base: "/your-repo/"`).
 
-## Vocabulary
+## Data
 
-Vocabulary lives in `src/data/hsk.json` (HSK 3.0 list). To swap in your own list, match the fields: `id`, `hanzi`, `pinyin`, `meaning`, and optional `level`/`pos` arrays.
-
-## Meaning translations (via PRs)
-
-The vocabulary meanings in `src/data/hsk.json` are English by default. Community translations can be contributed through PRs.
-
-How it works:
-
-- Create or edit a file in `src/data/meanings/<lang>.json` (for example `src/data/meanings/es.json`).
-- The file is a JSON object mapping card `id` → translated meaning string.
-- Only include entries you actually translate. Missing keys automatically fall back to the English meaning.
-
-Example:
-
-```json
-{
- "hsk-03630": "en otras palabras"
-}
-```
-
-Local checks:
-
-- `npm run meanings:validate` (valid JSON, ids exist, no empty values)
-- `npm run build`
-
-## i18n
-
-- All translations sit in `src/i18n/*.json`; register new locales in `src/i18n/index.ts`.
-- The app auto-detects browser language and lets users switch from the drawer.
+- The official syllabus (`src/data/syllabus.json`) decides levels, the reading and handwriting lists, and the vocabulary. Don't change levels to match other lists.
+- Better English glosses go in `src/data/learner-glosses.json`. Then run `npm run vocab:build` and `npm run hanzi:build`.
+- Foundation lessons (strokes, order rules, structures, components, look-alikes) are in `src/data/foundations.ts`. Use example characters from the syllabus. `npm run hanzi:build` checks every stroke index, direction, component and structure against the data. Don't add etymologies without a reliable source.
+- `npm run hanzi:check` (part of `npm run check`) fails if the generated files are out of date.
 
 ## Contributing
 
-Thanks for helping improve the HSK Writing Trainer! This file explains the most common ways to contribute: bug reports, feature requests, fixes, and translations.
+Thanks for helping improve the HSK Writing Trainer! This file explains the most common ways to contribute: bug reports, feature requests, fixes and data corrections.
 
 ### Found a bug or missing content?
 
@@ -68,7 +43,7 @@ Thanks for helping improve the HSK Writing Trainer! This file explains the most 
 
 ### Want to submit a fix or feature?
 
-1. Fork the repo and create a topic branch from `main` (e.g., `fix/drawing-pad-touch` or `feat/i18n-fr`).
+1. Fork the repo and create a topic branch from `main` (e.g., `fix/stroke-feedback` or `feat/component-lesson`).
 2. Run the app locally and verify your change.
 
 Run in Docker (no Node install required):
@@ -86,19 +61,15 @@ npm run dev
 
 1. Keep changes focused and include a clear PR description explaining what you changed and why.
 
-### Translation contributions
-
-- Translations live in `src/i18n/*.json`. Add a new file named after the language code (e.g., `es.json`) and mirror keys from `en.json`.
-- Register the new locale in `src/i18n/index.ts` by importing the JSON and adding it to the `resources` map.
-- If you submit translations, say which variant they are (Simplified/Traditional where applicable) and include a short reviewer note.
-
 ### UI / Theming
 
 - Use CSS theme tokens in `src/index.css` (`--bg`, `--surface`, `--text`, `--accent`, `--focus`) when adding components or styles to keep themes consistent.
 
 ### Tests & Linting
 
-- There is no extensive test suite yet; focus on manual verification. Keep TypeScript types and minimal linting in mind.
+- `npm run check` runs the unit tests (`tests/*.test.mjs`), the data checks and the production build.
+- `npm run test:browser` runs Playwright against the production build. It draws real strokes; see `tests/browser/helpers.ts`.
+- Keep scheduling, curriculum and feedback logic in `src/lib/` as plain TypeScript, so it can be unit-tested without a browser.
 
 ### Deploying / Pages
 
@@ -108,7 +79,7 @@ npm run dev
 
 - [ ] Follows existing code style
 - [ ] Runs locally (Docker or `npm run dev`)
-- [ ] Includes translation updates if UI strings changed
+- [ ] `npm run check` and `npm run test:browser` pass
 - [ ] Short description in PR body and reference to any related issue
 
-Thanks — we love help from learners and translators. If you want mentorship for your first PR, open an issue and tag it `help wanted`.
+Thanks — we love help from learners. If you want mentorship for your first PR, open an issue and tag it `help wanted`.

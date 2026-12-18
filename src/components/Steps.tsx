@@ -174,8 +174,8 @@ export function Recall({ c, skills, context, first, onDone }: { c: CharInfo; ski
             {font.id !== 'sans' && <p className="muted">Font: {font.label}</p>}
             {shown && <div className="reveal">
                 <Readings c={c} />
-                <p className="meaning">{c.m}</p>
-                {word && <p><span lang="zh">{word.h}</span> {word.p} · {word.m}</p>}
+                {c.py.length > 1 && <p className="meaning">{c.m}</p>}
+                {word && <p><span lang="zh">{word.h}</span> {word.p}{word.m ? ` · ${word.m}` : ''}</p>}
             </div>}
         </div>
         <Actions>

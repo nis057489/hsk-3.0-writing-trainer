@@ -236,9 +236,14 @@ select, input[type="search"], input:not([type]) {
 .recall-word .target { color: var(--accent); }
 .reveal { display: grid; gap: 0.1rem; justify-items: center; }
 .rate-rows { display: grid; gap: 0.6rem; width: 100%; max-width: 480px; }
-.rate-row { display: flex; gap: 0.4rem; align-items: center; justify-content: center; flex-wrap: wrap; }
-.rate-row > span { min-width: 7rem; text-align: left; font-weight: 600; }
-.rate-row button { flex: 1; min-width: 5.5rem; }
+.rate-row { display: grid; grid-template-columns: 7.5rem repeat(3, minmax(0, 1fr)); gap: 0.4rem; align-items: center; }
+.rate-row:not(:has(> span)) { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 480px; }
+.rate-row > span { text-align: left; font-weight: 600; }
+.rate-row button { min-width: 0; padding-inline: 0.4rem; }
+@media (max-width: 480px) {
+    .rate-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .rate-row > span { grid-column: 1 / -1; font-size: 0.85rem; }
+}
 .rate-again[aria-pressed="true"] { background: var(--accent); }
 .rate-good[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
 .choices { display: flex; gap: 0.8rem; justify-content: center; flex-wrap: wrap; }

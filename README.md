@@ -1,279 +1,142 @@
-# HSK 3.0 Writing & Vocabulary Trainer
+# HSK 3.0 Hanzi Trainer
 
 <!-- markdownlint-disable MD033 -->
 <p align="center">
-  <img src="public/icon.svg" width="128" height="128" alt="HSK Writing Trainer Icon">
+  <img src="public/icon.svg" width="128" height="128" alt="HSK Hanzi Trainer icon">
 </p>
 <!-- markdownlint-enable MD033 -->
 
-Master Chinese handwriting for the HSK.
+Learn to read and write the characters of the official HSK 3.0 syllabus. Each
+character is taught before it is tested. Handwriting is checked stroke by stroke,
+with specific corrections. Reviews are scheduled for you.
 
-## Link
+**Open it:** <https://nis057489.github.io/hsk-3.0-writing-trainer/>. It works offline once installed (see below).
 
-Access it here: <https://nis057489.github.io/hsk-3.0-writing-trainer/>
+$0, no accounts, no ads, no tracking. Progress stays in your browser.
 
-Tip: install it for offline use (see below)
+## How it works
 
-## Screenshots
+Pick a goal level and a daily time (10, 20, 30 or 45 minutes), then press
+**Start today’s practice**. Each session puts due reviews first, then repairs
+weak characters, then teaches new ones. It teaches fewer new characters when
+reviews pile up or accuracy drops.
 
-![Home](img/1.PNG)
-![Flashcard + Pad](img/2.PNG)
-![Sentence Practice](img/3.PNG)
+A new character goes through six stages:
 
-## Features
+1. **Introduction**: the character, its pronunciation, a concise meaning, its
+   components (highlighted in place, with their share of the box) and common words.
+2. **Demonstration**: an animated stroke order, which you can step through stroke by stroke.
+3. **Guided tracing**: a start dot and a direction arrow for each stroke. A wrong
+   stroke gets a specific correction ("Right place, wrong direction…", "This
+   stroke starts higher…", "That is stroke 4; stroke 3 comes first").
+4. **Independent tracing** over a faint outline.
+5. **Copying** from a model beside an empty box.
+6. **Writing from memory**, prompted by pinyin, meaning and a word with the character blanked out (□子).
 
-- Spaced repetition flashcards plus sentence tracing to mimic HSK writing prompts
-- Character tracing, grid paper (rice, field, none), granular filtering
-- Multi-language UI (30 languages) — see Supported languages below
-- Themes: Light, Dark, High Contrast, or follow system
-- Works offline (install as PWA - see below)
-- $0.00, 0 ads, 0 tracking, 0 notifications :)
+The amount of help adapts. Accurate tracers skip guided steps, and a stage with
+many mistakes is repeated. If you already know a character, choose "I already know it"
+and you will be tested instead. Characters that are on the syllabus for reading
+only get a shorter route with no writing stages, unless you turn writing on for them in Settings.
 
-## How to use
+### Foundations
 
-1) Open the menu (☰) → choose Flashcard or Sentence mode.  
-2) Flashcard mode: tap a card to reveal pinyin/meaning, then grade (Again/Hard/Good/Easy). Spaced repetition will happen automatically as you go. Filter the words you want to see in the Settings.
-3) Sentence mode: paste/type characters and write or trace each box.  
-4) Toggle tracing mode for a light character watermark, and switch Simplified/Traditional display.  
-5) Set left-handed layout if you hold the iPad/Pencil on the left.
+The six basic strokes come before the first character. Compound strokes,
+stroke-order rules and exceptions, structures (左右, 上下, 包围…) and common
+components are each introduced just before the first character that needs them.
+For example, 亻 is introduced before 你, 他, 们, 住 and 休. There's no need to learn
+all 214 radicals up front. The **Learn** section has every lesson for browsing.
 
-## Install for Offline Use (recommended)
+### Separate skills
 
-For the best tablet experience (no browser chrome, better fullscreen), add the site to your Home Screen. It is a progressive web app (PWA), so when added to the home screen it feels like a regular app and works offline.
+Recognition (meaning), pronunciation, handwriting and words each have their own
+review schedule, using [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) with immediate relearning.
+Progress shows three states for each skill:
 
-**iPad (Safari):**
+- **Introduced**: taught, but not yet recalled on a later day.
+- **Acquired**: recalled correctly on a later day.
+- **Retained**: stable for three weeks or more.
 
-1. Tap the Share button (square with arrow).
-2. Choose "Add to Home Screen".
-3. Tap "Add".
+Tracing and copying never count as handwriting mastery; only writing from memory
+does. Look-alike drills (土/士, 未/末, 人/入, 日/目, 已/己/巳 …) start when you confuse a pair.
+Reviews of known characters can switch between fonts.
 
-**Android (Chrome):**
+### Sections
 
-1. Tap the menu icon (three dots).
-2. Choose "Add to Home screen" or "Install app".
-3. Follow the prompts.
+- **Today**: one button, a plain summary of what's planned, and the daily time choice.
+- **Learn**: what's coming next, the foundation lessons, and every syllabus character by level.
+- **Handwriting**: due writing tests, repair of weak characters, free practice for any
+  character (not scored), and printable 米字格/田字格 worksheets.
+- **Progress**: coverage per level and per skill, weak areas, two weeks of activity, and backup.
 
-Note: Certain Apple Pencil hover features require Safari and recent iPad hardware (e.g., M2 iPad Pro + Apple Pencil 2).
+Input works with a finger, mouse or stylus. Matching is tolerant: strokes need the
+right order, direction and rough placement, not a pixel-perfect copy.
+
+## Install for offline use
+
+Add the site to your home screen. It is a progressive web app.
+
+- **iPad / iPhone (Safari):** Share → Add to Home Screen → Add.
+- **Android (Chrome):** menu (⋮) → Install app.
+
+Code, the character index and stroke data for HSK 1–3 are cached on install.
+Stroke data for higher levels is downloaded in the background, up to your goal level.
 
 ![Share and add to Home Screen](img/4.PNG)
 ![Adding as Web App](img/5.PNG)
 
-## Supported languages
+## Backups and migration
 
-Translations of word meanings are welcome via PR's - see CONTRIBUTING.md for details!
+**Progress → Export progress** saves a JSON file. **Import or merge…** combines
+a backup with this device: for each skill, the most recent review wins. You can
+also replace this device's progress with the backup instead.
 
-UI translations are available for:
+Progress from the earlier study-plan version (`hsk3.study.v1`) is migrated once,
+automatically. Reading-character reviews seed recognition and pronunciation,
+handwriting reviews seed handwriting, and vocabulary reviews keep their syllabus
+IDs. Migrated characters are not taught again. The old record is left untouched, and old backup files can still be imported.
 
-- 简体中文 (zh)
-- 繁體中文 (zh-Hant)
-- العربية (ar)
-- বাংলা (bn)
-- བོད་སྐད་ / Tibetan (bo)
-- Deutsch (de)
-- English (en)
-- Español (es)
-- فارسی (fa)
-- Filipino (fil)
-- Français (fr)
-- עברית (he)
-- हिन्दी (hi)
-- Bahasa Indonesia (id)
-- Italiano (it)
-- 日本語 (ja)
-- 한국어 (ko)
-- Монгол (mn)
-- Bahasa Melayu (ms)
-- Nederlands (nl)
-- Polski (pl)
-- Português (pt)
-- Русский (ru)
-- Svenska (sv)
-- ไทย (th)
-- Türkçe (tr)
-- ئۇيغۇرچە (ug)
-- Українська (uk)
-- اردو (ur)
-- Tiếng Việt (vi)
+## Data and sources
 
-## Meaning translations
+- **Syllabus (authoritative):** `H_DG_1110.pdf`, the HSK 考试大纲, published
+  November 2025 and effective July 2026, extracted to `src/data/syllabus.json`.
+  It contains 11,000 words, 3,088 reading characters and 1,200 handwriting
+  characters, with levels and page references. Each character is modelled once,
+  with a reading level and, if it has one, a handwriting level. Older standards
+  (HSK 2.0, the 2021 proposal) are not used for levels. See
+  [the data audit](docs/data-audit.md) for coverage and the discrepancies found.
+- **Glosses:** concise English meanings from
+  [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary)
+  (CC-CEDICT, CC BY-SA 4.0), plus learner glosses in `src/data/learner-glosses.json`.
+- **Stroke order and animation:** [Hanzi Writer](https://hanziwriter.org) (MIT).
+  Stroke data from `hanzi-writer-data` / Make Me a Hanzi, derived from Arphic
+  fonts (Arphic Public License), bundled locally.
+- **Components and structure:** the [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)
+  dictionary (LGPL-3.0), unmodified in `data-sources/makemeahanzi/`. Its etymologies are not used.
+- **Foundations curriculum** (`src/data/foundations.ts`) was written for this project.
+- **Fonts:** YShi-Written by [@Steve-Yuu](https://github.com/Steve-Yuu/YShi-Written), Ma Shan Zheng (OFL).
 
-The vocabulary meanings are English by default. Community translations can be added via PRs in `src/data/meanings/<lang>.json`. See CONTRIBUTING.md for details!
+The licence texts are in `public/licenses/` and are linked from Settings → Credits.
 
-## Credits
+## Development
 
-Shout out to @drkameleon for the JSON vocabulary source: [@drkameleon’s HSK lists](https://github.com/drkameleon/complete-hsk-vocabulary/tree/main) and @Steve-yuu for the font [YShi-Written](https://github.com/Steve-Yuu/YShi-Written). Thanks!
+Use Node 24 (`.nvmrc`) and `npm ci`.
 
-## Structured HSK 3.0 study
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run check` | Unit tests, data checks, production build |
+| `npm run test:browser` | Playwright tests against the production build (run `npx playwright install chromium` once) |
+| `npm run hanzi:build` | Regenerates `src/data/hanzi/*` and `docs/data-audit.md` from the syllabus, glosses, stroke data and decompositions |
+| `npm run syllabus:build` | Re-extracts the syllabus from the PDF (needs Python 3 and Poppler) |
 
-The **Study plan** workspace opens by default. Choose a cumulative target (HSK 1–6
-or the syllabus's combined 7–9 band), exam date, daily time budget and study days
-per week. The default goal is six calendar months away. **Free practice** retains
-the original writing tools and older vocabulary tags.
+The code is split into layers:
 
-The plan includes:
+- **Curriculum:** `src/lib/curriculum.ts` and `src/data/`.
+- **Learner state and scheduling:** `src/lib/learner.ts`, `srs.ts` and `planner.ts`.
+- **Handwriting feedback:** `src/lib/feedback.ts`.
+- **Presentation:** `src/components/`.
 
-- All vocabulary and character requirements up to the target level, with separate
-  recognition and handwriting objectives. New items are interleaved by objective
-  within each level; due reviews take priority over new material.
-- Daily retrieval sessions with answers hidden until revealed, self-grading,
-  error repair, and subsequent reviews. Repeated grading on one day cannot earn
-  the retention indicator. No automatic handwriting or pronunciation scoring.
-- Listening, speaking, reading, writing and grammar routines, a phased roadmap,
-  and a weekly checkpoint. The seven starter grammar lessons are authored examples,
-  not a complete course; use the full grammar reference and course materials to
-  extend them. Audio, graded texts, official sample papers and teacher feedback
-  are supplied by the learner.
-- Next-level practice capped at five new items per day, unlocked at 80% core
-  retention once due core reviews and the daily introduction allowance are handled.
-  Advanced learners get synthesis/translation goals within the shared 7–9 band.
-- A searchable syllabus reference with original PDF page links, self-reported
-  source-page practice checklists, local progress and a JSON export.
-
-The new study UI is English, with the original Chinese syllabus text. Existing
-free-practice UI translations remain available. Study progress uses the separate
-`hsk3.study.v1` localStorage key; old vocabulary grades are not silently treated as
-mastery of the new syllabus. Exports can be restored or merged from the study footer. The preview shows how
-many items will be merged; newer reviews win, practice logs are combined, and
-your current goal is kept unless you explicitly restore the backup settings. Browser storage is device-local.
-
-### Syllabus provenance
-
-`H_DG_1110.pdf` is the supplied **HSK 考试大纲**, published November 2025,
-with July 2026 printed as the implementation date. `src/data/syllabus.json`
-contains its SHA-256, 11,000 numbered vocabulary entries, the full reading and
-writing character lists, and extracted task/topic/grammar pages. Printed pages
-are three pages behind PDF viewer page numbers. The original PDF is authoritative
-for layout, homograph markers, parts of speech and later-level senses.
-
-| Target | Cumulative vocabulary | Reading characters | Writing characters |
-| --- | ---: | ---: | ---: |
-| 1 | 300 | 246 | 100 |
-| 2 | 500 | 371 | 100 |
-| 3 | 1,000 | 655 | 250 |
-| 4 | 2,000 | 1,096 | 400 |
-| 5 | 3,600 | 1,527 | 550 |
-| 6 | 5,400 | 1,940 | 700 |
-| 7–9 | 11,000 | 3,088 | 1,200 |
-
-Levels 1–2 share a writing list; these are foundations, not a claim that HSK 1
-has a written-production exam section. Vocabulary English glosses come from the
-existing dictionary and a small authored supplement, not from the syllabus.
-Entries without glosses are explicitly identified. Character prompts may use a
-masked dictionary word as context; its pinyin and gloss describe the whole word.
-
-To regenerate, install Python 3 and Poppler (`pdftotext`), keep the source PDF in
-the repository root, and run `npm run syllabus:build`. The extractor removes large
-diagonal watermarks using bounding boxes and asserts continuous vocabulary and
-character numbering plus exact per-level vocabulary counts. The generated JSON
-is committed data; regular app builds do not need Python or Poppler. When present locally, the PDF is bundled by Vite for original-page links;
-when omitted from a checkout, the app still builds and shows printed page references
-alongside the extracted content. Offline PDF viewing requires opening it online once. Core study data is fetched as separate JSON assets and cached for offline use.
-
-### Learning methods and validation
-
-Retrieval before reveal, feedback, and practice spaced over time follow the
-practice-testing and distributed-practice principles described in
-[John Dunlosky's research summary](https://www.aft.org/sites/default/files/dunlosky_0.pdf).
-The particular scheduler, time estimates and stretch thresholds are app heuristics;
-retention indicators are not exam readiness scores or guarantees. Checkboxes log
-practice, not assessed skill mastery. A committed learner still needs realistic
-listening, speaking and exam-format practice.
-
-Use Node 24 LTS (`.nvmrc`; Node 22.12+ is also supported) and install with `npm ci`.
-Run `npm run check` for unit tests, vocabulary/translation validation and a production build.
-For browser tests, run `npx playwright install chromium`, then `npm run test:browser`
-after a build. Browser tests use the production app on port 4173. Automated tests
-cover cumulative scope, review priority, persistent daily limits, backlogs,
-retention across days, stretch boundaries, date handling, storage recovery, source
-counts and grammar boundaries. CI runs these alongside the existing build checks.
-
-
-## Study partner check-ins — no accounts or server
-
-Open **Study together** in the study dashboard, optionally enter a nickname, and
-choose **Create my check-in**. Review the snapshot, then copy its link or use the
-device share sheet. Send it through your usual chat app. Your partner can open it
-on GitHub Pages and choose **Save partner check-in** to compare your progress
-with theirs and get a suggested joint exercise. Ask them to send a link back.
-
-The link contains a small, versioned, UTF-8/base64url JSON payload in
-`#checkin=…`. URL fragments are not sent in HTTP requests, so this works on a
-static GitHub Pages deployment with no login, backend or database. The app does
-not upload the snapshot. This is encoding, not encryption: anyone with the link
-can read the nickname, target level, goal date, item counts and seven-day activity
-summary. Individual answers, vocabulary records and full review histories are
-excluded. All figures are self-reported learning indicators, not verified scores.
-
-Check-ins are **snapshots, not live sync**. Create and exchange a new one each
-week. A newer check-in from the same browser profile replaces that partner's
-saved snapshot; older links cannot overwrite newer ones. Up to six partners are
-kept locally. Links over a week old are marked as stale. Changing devices or
-clearing storage creates a new local sharing identity; remove the old entry if
-needed. Study backups contain your own progress, not saved partners or sharing
-identity. Review-only days from older versions may be undercounted because those
-versions did not keep a daily recall log.
-
-## App maintenance and performance
-
-- React 19, Vite 8 and TypeScript 7, with current i18next packages and a locked
-  dependency tree. CI and Docker use Node 24 and reproducible `npm ci` installs.
-- The initial JavaScript entry is approximately 288 kB uncompressed (previously
-  3.9 MB). Workspaces load on demand; the full syllabus and dictionary still need
-  to download as JSON assets. CSS is separate and font paths honor the Pages base.
-- Study search ignores pinyin tones, case and spacing. Study queues stop building
-  once they have enough items; overview counts use a single pass through the data.
-- The production build generates a revisioned offline asset list, including lazy
-  workspace chunks and JSON. The UI reports offline readiness only after the
-  service worker controls the page. Installation fails safely if a required
-  asset cannot be cached, and another app's caches on the same origin are untouched.
-- Appearance is available in both workspaces. Browser zoom and text selection work
-  outside drawing pads. The settings dialog supports Escape, trapped focus and
-  returning focus to its opener. Pen input ignores unrelated pointers and includes
-  the final stroke segment; whitespace-only sentence practice is supported.
-
-Browser regression tests cover two-device partner exchange, invalid links,
-backup merging, themes, mobile layout, offline navigation between workspaces,
-keyboard settings, and multi-pointer handwriting. `npm audit` reported zero
-advisories after this dependency refresh; recheck periodically as advisories change.
-
-## Vocabulary quality
-
-The dictionary importer prioritizes the syllabus pronunciation and ordinary word
-meanings over surname, classical-title and obsolete-variant entries. Separate
-readings are retained for words such as 干 (gān / gàn); syllabus glosses are matched
-by both characters and pronunciation. Explicit aliases handle syllabus tone sandhi
-and neutral-tone conventions. Unknown readings do not silently borrow a gloss.
-
-`src/data/learner-glosses.json` contains focused corrections and learner-friendly
-meanings, including register notes where needed. The original source dictionary
-remains unchanged. Run `npm run vocab:build` after editing the source or corrections;
-`npm run vocab:validate` checks that committed output is reproducible. Existing
-card IDs and study records remain compatible. See [the vocabulary audit](docs/vocabulary-audit.md)
-for examples, sources and remaining limits.
-
-## Modern Chinese collections
-
-Open **Modern Chinese** for 48 optional words across technology, AI, robotics,
-art/design, culture, and slang/social life. Each entry has tone-marked pinyin,
-an English gloss, an original example with pinyin and translation, and a usage
-note. Topic filters and tone-insensitive search also define the practice selection.
-Slang is marked by register, with context for expressions that can sound teasing
-or dismissive. Source links and the usage-review date appear in the workspace.
-
-Short recall sessions prioritize due reviews, introduce at most five new words
-per calendar day across all collections, and contain at most ten words. Mixed
-sessions interleave topics. Reveal the answer, make a personal sentence, and grade
-the first recall; mistakes return in ten minutes. Each collection also has a
-study-partner conversation prompt. The scheduler and retention indicator reuse
-the study workspace's spaced-practice rules, not an exam-readiness score.
-
-These are interest collections, not claimed HSK levels. Some terms overlap the
-syllabus, but modern reviews use separate `modern-*` IDs and `hsk3.modern.v1`
-browser storage. They do not change HSK progress, study backups or partner check-in
-totals. Modern reviews are currently local to this browser and not included in
-backup exports. The collection loads on demand and is cached for offline use.
-
-Edit `src/data/modernVocabulary.ts` to add or refine entries. Keep IDs stable and
-provide meaning, register, usage context, and a complete example. Definitions and
-examples are authored learning aids, with mainland Mandarin usage in mind;
-slang varies by community and should be revisited over time.
+The library modules are plain TypeScript, tested directly with Node's test runner
+(`tests/learning.test.mjs`). The browser tests draw real strokes with the mouse.
+They cover the full beginner route, v1 migration, backup merging, the layout on
+phone, tablet and desktop, and offline use.
