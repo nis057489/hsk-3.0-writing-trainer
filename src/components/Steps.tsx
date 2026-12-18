@@ -149,7 +149,7 @@ export function Write({ c, kind, review, remedial, onDone }: { c: CharInfo; kind
             {result ? <>
                 {kind !== 'memory' && <button type="button" onClick={() => { setResult(null); setRun(n => n + 1); }}>Write again</button>}
                 <button type="button" className="primary" onClick={() => onDone({ kind: 'write', result })}>Continue</button>
-            </> : <p className="muted">{kind === 'memory' ? 'Write the character in the box.' : copy.help}</p>}
+            </> : null}
         </Actions>
     </>;
 }

@@ -17,7 +17,8 @@ export async function medians(page: Page, char: string): Promise<number[][][]> {
 
 /** Draws strokes with the mouse inside a writing box, mapping character coordinates to the screen. */
 export async function write(page: Page, box: Locator, strokes: number[][][], { reverse = false } = {}) {
-    await expect(box.locator('.hz-target svg > g').first()).toBeAttached();
+    await expect(box).toHaveAttribute('data-ready', 'true');
+    await box.scrollIntoViewIfNeeded();
     const screen = await box.locator('.hz-target svg > g').first().evaluate((g, list) => {
         const m = (g as SVGGElement).getScreenCTM()!;
         return list.map(s => s.map(([x, y]) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; }));

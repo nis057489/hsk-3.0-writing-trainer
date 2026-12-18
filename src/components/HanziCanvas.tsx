@@ -47,6 +47,7 @@ export function HanziCanvas(props: Props) {
     const [message, setMessage] = useState('');
     const [step, setStep] = useState<number | null>(null);
     const [animated, setAnimated] = useState(false);
+    const [ready, setReady] = useState(false);
     const key = strokeKey(char, { only, mark });
     const latest = useRef({ onDone, onProgress, parts });
     latest.current = { onDone, onProgress, parts };
@@ -73,7 +74,7 @@ export function HanziCanvas(props: Props) {
         const el = target.current;
         if (!el || !data || !size) return;
         el.innerHTML = '';
-        setNext(0); setShowArrow(false); setMessage(''); setStep(null); setAnimated(false);
+        setNext(0); setShowArrow(false); setMessage(''); setStep(null); setAnimated(false); setReady(false);
         const text = css('--text', '#222'), accent = css('--accent', '#a50009');
         const w = HanziWriter.create(el, key, {
             width: size, height: size, padding: Math.round(size * PAD),
@@ -93,7 +94,7 @@ export function HanziCanvas(props: Props) {
             const perStroke: number[] = [];
             let hinted = false;
             latest.current.onProgress?.(0, data.strokes.length);
-            void w.quiz({
+            w.quiz({
                 leniency: 1.15, showHintAfterMisses: hintAfter, highlightOnComplete: true, acceptBackwardsStrokes: false,
                 onMistake: s => {
                     perStroke[s.strokeNum] = s.mistakesOnStroke;
@@ -113,7 +114,7 @@ export function HanziCanvas(props: Props) {
                     setMessage(summary.totalMistakes === 0 ? 'Correct, every stroke in order.' : `Done, with ${summary.totalMistakes} ${summary.totalMistakes === 1 ? 'correction' : 'corrections'}.`);
                     latest.current.onDone?.({ mistakes: summary.totalMistakes, strokes: data.strokes.length, worstStroke: Math.max(0, ...perStroke.filter(Number.isFinite)), hinted: hinted || (w as unknown as { _hinted?: boolean })._hinted === true, drawn, advice });
                 },
-            });
+            }).then(() => { if (live) setReady(true); }, () => undefined);
         }
         return () => { live = false; try { w.cancelQuiz(); } catch { /* not quizzing */ } el.innerHTML = ''; writer.current = null; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -151,7 +152,7 @@ export function HanziCanvas(props: Props) {
 
     return <div className="hz-block">
         <div ref={wrap} className="hz-wrap" style={{ maxWidth: maxSize }}>
-            <div className="hz" style={{ width: size || undefined, height: size || undefined }} role="img" aria-label={label}>
+            <div className="hz" style={{ width: size || undefined, height: size || undefined }} role="img" aria-label={label} data-ready={mode === 'quiz' ? ready : undefined}>
                 <svg className="hz-grid" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
                     <rect x="0.5" y="0.5" width="99" height="99" />
                     <line x1="50" y1="0" x2="50" y2="100" /><line x1="0" y1="50" x2="100" y2="50" />
@@ -174,8 +175,8 @@ export function HanziCanvas(props: Props) {
             </div>
         </div>
         {mode === 'quiz' && <p className="hz-message" aria-live="polite">{message || ' '}</p>}
-        {mode === 'quiz' && data && <div className="hz-tools">
-            <span>Stroke {Math.min(next + 1, data.strokes.length)} of {data.strokes.length}</span>
+        {mode === 'quiz' && data && next < data.strokes.length && <div className="hz-tools">
+            <span>Stroke {next + 1} of {data.strokes.length}</span>
             <button type="button" onClick={hint}>Hint</button>
         </div>}
         {mode === 'animate' && data && data.strokes.length > 1 && <div className="hz-tools">
