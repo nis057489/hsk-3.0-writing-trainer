@@ -56,7 +56,7 @@ test('the curriculum models each character once with official reading and writin
     assert.equal(ni.r, 1); assert.equal(ni.w, 1); assert.deepEqual(ni.parts, ['亻', '尔']);
     assert.ok(foundationsFor(ni).includes('component:亻'));
     assert.ok(foundationsFor(ni).includes('structure:lr'));
-    assert.equal(contextWord(cur, ni).blanked.includes('□'), true);
+    assert.ok(contextWord(cur, ni).h.includes('你'));
     // Polyphones carry each reading with an official example word.
     const hang = cur.byChar.get('行').py.map(r => r.p);
     assert.deepEqual(hang.slice(0, 2).sort(), ['háng', 'xíng']);

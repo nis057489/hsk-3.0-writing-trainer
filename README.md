@@ -65,7 +65,8 @@ Reviews of known characters can switch between fonts.
 - **Today**: one button, a plain summary of what's planned, and the daily time choice.
 - **Learn**: what's coming next, the foundation lessons, and every syllabus character by level.
 - **Handwriting**: due writing tests, repair of weak characters, free practice for any
-  character (not scored), and printable 米字格/田字格 worksheets.
+  character (not scored), and 米字格/田字格 worksheets to write on
+  screen (finger or stylus, not scored or saved) or print.
 - **Progress**: coverage per level and per skill, weak areas, two weeks of activity, and backup.
 
 Input works with a finger, mouse or stylus. Matching is tolerant: strokes need the

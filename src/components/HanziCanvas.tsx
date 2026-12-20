@@ -48,6 +48,7 @@ export function HanziCanvas(props: Props) {
     const [step, setStep] = useState<number | null>(null);
     const [animated, setAnimated] = useState(false);
     const [ready, setReady] = useState(false);
+    const [revealed, setRevealed] = useState(false);
     const key = strokeKey(char, { only, mark });
     const latest = useRef({ onDone, onProgress, parts });
     latest.current = { onDone, onProgress, parts };
@@ -74,7 +75,7 @@ export function HanziCanvas(props: Props) {
         const el = target.current;
         if (!el || !data || !size) return;
         el.innerHTML = '';
-        setNext(0); setShowArrow(false); setMessage(''); setStep(null); setAnimated(false); setReady(false);
+        setNext(0); setShowArrow(false); setMessage(''); setStep(null); setAnimated(false); setReady(false); setRevealed(false);
         const text = css('--text', '#222'), accent = css('--accent', '#a50009');
         const w = HanziWriter.create(el, key, {
             width: size, height: size, padding: Math.round(size * PAD),
@@ -134,6 +135,14 @@ export function HanziCanvas(props: Props) {
         setShowArrow(true);
         w.highlightStroke(next);
     }
+    /** Shows the whole character as a tracing outline. Like a hint, it means the character was not recalled. */
+    function toggleReveal() {
+        const w = writer.current as unknown as { showOutline: () => void; hideOutline: () => void; _hinted?: boolean } | null;
+        if (!w) return;
+        w._hinted = true;
+        if (revealed) w.hideOutline(); else w.showOutline();
+        setRevealed(!revealed);
+    }
     function stepStroke(delta: number) {
         const w = writer.current;
         if (!w || !data) return;
@@ -178,6 +187,7 @@ export function HanziCanvas(props: Props) {
         {mode === 'quiz' && data && next < data.strokes.length && <div className="hz-tools">
             <span>Stroke {next + 1} of {data.strokes.length}</span>
             <button type="button" onClick={hint}>Hint</button>
+            {!outline && <button type="button" aria-pressed={revealed} onClick={toggleReveal}>Show character</button>}
         </div>}
         {mode === 'animate' && data && data.strokes.length > 1 && <div className="hz-tools">
             <button type="button" onClick={() => { setStep(null); setAnimated(false); void writer.current?.animateCharacter({ onComplete: () => setAnimated(true) }); }}>▶ Replay</button>

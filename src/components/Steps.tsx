@@ -112,7 +112,7 @@ const WRITE_COPY: Record<WriteKind, { title: string; help: string }> = {
     guided: { title: 'Trace it, stroke by stroke', help: 'Start at the dot and follow the arrow.' },
     trace: { title: 'Trace it on your own', help: 'The outline stays; the order and direction are up to you.' },
     copy: { title: 'Copy it into the empty box', help: 'Look at the model, then write it without an outline.' },
-    memory: { title: 'Write it from memory', help: 'No outline. Use Hint only if you are stuck; it counts as not recalled.' },
+    memory: { title: 'Write it from memory', help: 'The box starts empty on purpose. If you are stuck, use Hint or Show character; either counts as not recalled.' },
 };
 export function Write({ c, kind, review, remedial, onDone }: { c: CharInfo; kind: WriteKind; review?: boolean; remedial?: boolean; onDone: Done }) {
     const { cur, state } = useLearner();
@@ -133,8 +133,9 @@ export function Write({ c, kind, review, remedial, onDone }: { c: CharInfo; kind
             {kind === 'memory' ? <div className="prompt">
                 <p className="pinyin">{c.py.map(r => r.p).join(' / ')}</p>
                 <p className="meaning">{c.m}</p>
-                {ctx && <p>as in <span lang="zh" className="context">{ctx.blanked}</span> <span className="muted">{ctx.word.p} · {ctx.word.m}</span></p>}
-            </div> : <p className="muted">{copy.help}</p>}
+                {ctx && <p>as in <span lang="zh" className="context">{[...ctx.h].map((ch, i) => ch === c.c ? <span key={i} className="blank" role="img" aria-label="the character to write">?</span> : ch)}</span> <span className="muted">{ctx.p} · {ctx.m}</span></p>}
+            </div> : null}
+            <p className="muted">{copy.help}</p>
             <div className={kind === 'copy' ? 'copy-row' : undefined}>
                 {kind === 'copy' && <HanziCanvas char={c.c} mode="show" grid={state.settings.grid} maxSize={150} label={`Model of ${c.c}`} />}
                 {canvas}
@@ -163,7 +164,7 @@ export function Recall({ c, skills, context, first, onDone }: { c: CharInfo; ski
     const p = state.chars[c.c];
     const acquired = mastery(p?.skills.meaning) === 'acquired' || mastery(p?.skills.meaning) === 'retained';
     const font = fontFor(c.c, state.settings.fonts && acquired, Math.floor(Date.now() / 86400000));
-    const word = useMemo(() => context ? contextWord(cur, c, ch => !!state.chars[ch]?.taught)?.word : undefined, [context, cur, c, state.chars]);
+    const word = useMemo(() => context ? contextWord(cur, c, ch => !!state.chars[ch]?.taught) : undefined, [context, cur, c, state.chars]);
     const all = skills.every(k => rates[k]);
     useEffect(() => { if (all) onDone({ kind: 'recall', rates }); }, [all]); // eslint-disable-line react-hooks/exhaustive-deps
     return <>

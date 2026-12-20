@@ -37,11 +37,10 @@ export function buildCurriculum(json: CurriculumJson): Curriculum {
 export const writingRequired = (c: CharInfo, target: Level) => !!c.w && c.w <= target;
 export const inScope = (c: CharInfo, target: Level) => c.r <= target;
 
-/** Disambiguating context for a write-from-memory prompt: a word with the character blanked out. */
-export function contextWord(cur: Curriculum, c: CharInfo, known?: (ch: string) => boolean): { word: WordInfo; blanked: string } | undefined {
+/** Disambiguating context for a write-from-memory prompt: a word containing the character. The prompt must hide the character itself. */
+export function contextWord(cur: Curriculum, c: CharInfo, known?: (ch: string) => boolean): WordInfo | undefined {
     const options = c.words.map(i => cur.words[i]).filter(w => w.h.length > 1);
-    const word = options.find(w => !known || [...w.h].every(ch => ch === c.c || !isHan(ch) || known(ch))) || options[0];
-    return word && { word, blanked: [...word.h].map(ch => ch === c.c ? '□' : ch).join('') };
+    return options.find(w => !known || [...w.h].every(ch => ch === c.c || !isHan(ch) || known(ch))) || options[0];
 }
 
 /** Pronunciations to show for a character, each with the official word that uses it. */

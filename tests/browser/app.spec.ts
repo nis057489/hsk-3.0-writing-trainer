@@ -174,6 +174,71 @@ test('learn, handwriting and character pages work on phone, tablet and desktop',
     expect(errors).toEqual([]);
 });
 
+test('worksheet boxes can be written in, undone and cleared', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Handwriting', exact: true }).click();
+    await page.getByLabel('Characters', { exact: true }).fill('好');
+    await page.getByRole('button', { name: 'Make worksheet' }).click();
+    const boxes = page.getByRole('img', { name: 'Writing box for 好' });
+    await expect(boxes).toHaveCount(24);
+    for (const i of [0, 7]) {
+        const b = (await boxes.nth(i).boundingBox())!;
+        expect(b.width).toBeGreaterThan(100);
+        // Three separate strokes, each kept whole: Safari once swallowed the end of every second one.
+        for (const x of [20, 50, 80]) {
+            await page.mouse.move(b.x + x, b.y + 20);
+            await page.mouse.down();
+            await page.mouse.move(b.x + x, b.y + 90, { steps: 6 });
+            await page.mouse.up();
+        }
+        const d = (await boxes.nth(i).locator('.ws-pen').getAttribute('d'))!;
+        const lines = d.split('M').slice(1);
+        expect(lines).toHaveLength(3);
+        for (const line of lines) expect(Number(line.split(' ').at(-1))).toBeGreaterThan(90 / b.height * 1024 - 20);
+    }
+    const top = () => page.evaluate(() => window.scrollY);
+    expect(await top()).toBe(0);
+    // Once a stylus has written, a resting palm leaves no mark.
+    const tap = (type: string, i: number) => boxes.nth(i).evaluate((el, pointerType) => {
+        el.setPointerCapture = () => undefined;
+        const r = el.getBoundingClientRect();
+        for (const name of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(name, { bubbles: true, pointerId: 9, pointerType, clientX: r.left + 30, clientY: r.top + 30 }));
+    }, type);
+    await tap('touch', 8); await tap('pen', 9); await tap('touch', 10);
+    await expect(boxes.nth(8).locator('.ws-pen')).toHaveCount(1);
+    await expect(boxes.nth(9).locator('.ws-pen')).toHaveCount(1);
+    await expect(boxes.nth(10).locator('.ws-pen')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.locator('.ws-pen')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Clear all' }).click();
+    await expect(page.locator('.ws-pen')).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('a memory test explains its empty box, and showing the character counts as not recalled', async ({ page }) => {
+    const now = Date.now(), day = 86400000;
+    const v1 = { version: 1, plan: { level: 2, start: '2026-12-01', exam: '2027-06-01', minutes: 30, daysPerWeek: 6 }, activities: {}, reviews: {
+        'char-write-1-28': { due: now - day, interval: 1, successes: 1, lastDay: '2026-12-16', firstDay: '2026-12-10', grade: 'hard' },
+    } };
+    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [LEGACY, JSON.stringify(v1)]);
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Handwriting', exact: true }).click();
+    await page.getByRole('button', { name: 'Start handwriting practice' }).click();
+    await expect(page.getByText('The box starts empty on purpose.')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'the character to write' })).toHaveText('?');
+    await expect(page.locator('.step-card')).not.toContainText('□');
+    await expect(page.locator('.step-card')).not.toContainText('好');
+    await expect(page.locator('.hz')).toHaveAttribute('data-ready', 'true');
+    await page.getByRole('button', { name: 'Show character' }).click();
+    await expect(page.getByRole('button', { name: 'Show character' })).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: test.info().outputPath('memory.png') });
+    await write(page, page.locator('.hz'), await medians(page, '好'));
+    await expect(page.getByText('Not yet: you will see it again soon.')).toBeVisible();
+});
+
 test('the installed app works offline, including writing practice', async ({ page, context }) => {
     test.setTimeout(60000);
     await page.goto('./');

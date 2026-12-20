@@ -50,8 +50,8 @@ export function Handwriting() {
             {!query && recent.length > 0 && <><p className="muted">Recently learned to write:</p><div className="tiles">{recent.map(ch => <button type="button" key={ch} className="tile" lang="zh" onClick={() => openChar(ch)}>{ch}</button>)}</div></>}
         </section>
         <section className="panel">
-            <h2>Printable worksheets</h2>
-            <p className="muted">Regular-script models with stroke-by-stroke build-up, tracing rows and blank 米字格 / 田字格 boxes for pen and paper.</p>
+            <h2>Worksheets</h2>
+            <p className="muted">Regular-script models with stroke-by-stroke build-up, tracing rows and blank 米字格 / 田字格 boxes. Write on the screen with a finger or stylus, or print it for pen and paper.</p>
             <label className="field">Characters<input value={sheetInput} onChange={e => setSheetInput(e.target.value)} placeholder={recent.join('') || '你好我'} lang="zh" /></label>
             <button type="button" onClick={() => { const list = [...(sheetInput || recent.join('') || '你好我')].filter(ch => cur.byChar.has(ch) || cur.extras[ch]); if (list.length) setSheet([...new Set(list)].slice(0, 12)); }}>Make worksheet</button>
         </section>
